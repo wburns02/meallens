@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, Plus, TriangleAlert, X } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import {
@@ -48,33 +48,53 @@ function toDraft(item: FoodItem): DraftItem {
   }
 }
 
-/** Draw the photo to a canvas capped at 640px on the long edge → jpeg 0.7 dataURL. */
-function downscaleToDataUrl(objectUrl: string): Promise<string> {
+/** Fallback decode path for older WebKit: FileReader → dataURL → Image. */
+function decodeViaFileReader(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () => {
-      const long = Math.max(img.naturalWidth, img.naturalHeight)
-      if (long === 0) {
-        reject(new Error('empty image'))
-        return
-      }
-      const scale = Math.min(1, 640 / long)
-      const w = Math.max(1, Math.round(img.naturalWidth * scale))
-      const h = Math.max(1, Math.round(img.naturalHeight * scale))
-      const canvas = document.createElement('canvas')
-      canvas.width = w
-      canvas.height = h
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        reject(new Error('canvas 2d unavailable'))
-        return
-      }
-      ctx.drawImage(img, 0, 0, w, h)
-      resolve(canvas.toDataURL('image/jpeg', 0.7))
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('could not read photo'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = () => reject(new Error('could not decode photo'))
+      img.src = reader.result as string
     }
-    img.onerror = () => reject(new Error('could not decode photo'))
-    img.src = objectUrl
+    reader.readAsDataURL(file)
   })
+}
+
+/** Draw the photo to a canvas capped at 640px on the long edge → jpeg 0.7 dataURL. */
+async function downscaleToDataUrl(file: File): Promise<string> {
+  let source: ImageBitmap | HTMLImageElement
+  try {
+    source = await createImageBitmap(file)
+  } catch {
+    source = await decodeViaFileReader(file)
+  }
+  const isBitmap =
+    typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap
+  try {
+    const sw = isBitmap
+      ? (source as ImageBitmap).width
+      : (source as HTMLImageElement).naturalWidth
+    const sh = isBitmap
+      ? (source as ImageBitmap).height
+      : (source as HTMLImageElement).naturalHeight
+    const long = Math.max(sw, sh)
+    if (long === 0) throw new Error('empty image')
+    const scale = Math.min(1, 640 / long)
+    const w = Math.max(1, Math.round(sw * scale))
+    const h = Math.max(1, Math.round(sh * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('canvas 2d unavailable')
+    ctx.drawImage(source, 0, 0, w, h)
+    return canvas.toDataURL('image/jpeg', 0.7)
+  } finally {
+    if (isBitmap) (source as ImageBitmap).close()
+  }
 }
 
 const KEYFRAMES = `
@@ -90,8 +110,14 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   const [attempt, setAttempt] = useState(0)
   const [logging, setLogging] = useState(false)
 
-  const previewUrl = useMemo(() => URL.createObjectURL(file), [file])
-  useEffect(() => () => URL.revokeObjectURL(previewUrl), [previewUrl])
+  // StrictMode-safe preview URL: created in an effect so the simulated
+  // remount revokes its own URL and mints a fresh one.
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
 
   const sourceLabel = analyzerSourceLabel(getAnalyzer().id)
 
@@ -170,7 +196,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     setLogging(true)
     let photoDataUrl: string | undefined
     try {
-      photoDataUrl = await downscaleToDataUrl(previewUrl)
+      photoDataUrl = await downscaleToDataUrl(file)
     } catch {
       // Photo failed to downscale — log the meal without it.
     }
@@ -212,11 +238,15 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         <div className="flex-1 space-y-4 overflow-y-auto px-5 pb-4 pt-4">
           {/* Photo preview */}
           <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-line bg-card-raised">
-            <img
-              src={previewUrl}
-              alt="Meal photo"
-              className="h-full w-full object-cover"
-            />
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt="Meal photo"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="h-full w-full bg-black" aria-hidden />
+            )}
             {phase === 'analyzing' ? (
               <div className="absolute inset-0 bg-bg/35">
                 <div
