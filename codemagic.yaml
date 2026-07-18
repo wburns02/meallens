@@ -24,13 +24,15 @@ workflows:
         script: |
           set -e
           SDK=$(xcrun --show-sdk-path --sdk macosx)
-          find "$SDK" -path "*FoundationModels*" -name "*.swiftinterface" > /tmp/fm-iface-list.txt || true
-          cat /tmp/fm-iface-list.txt
-          IFACE=$(head -1 /tmp/fm-iface-list.txt)
-          # Publish the whole interface — grep it locally instead of guessing patterns in CI
-          cp "$IFACE" /tmp/FoundationModels.swiftinterface
-          grep -nE "[Ii]mage|[Aa]ttachment|Segment" /tmp/FoundationModels.swiftinterface > /tmp/fm-image-api.txt || true
-          wc -l /tmp/fm-image-api.txt /tmp/FoundationModels.swiftinterface
+          VER=$(xcrun --show-sdk-version --sdk macosx | cut -d. -f1-2)
+          # swift-api-digester dumps the module's public API no matter where the
+          # framework physically lives (plain SDK tree or cryptex).
+          xcrun swift-api-digester -dump-sdk -module FoundationModels \
+            -o /tmp/fm-api.json -sdk "$SDK" -target "arm64-apple-macos$VER" || \
+          xcrun swift-api-digester -dump-sdk -module FoundationModels \
+            -o /tmp/fm-api.json -sdk "$SDK" -target arm64-apple-macos26.0
+          grep -oE '"[^"]*([Ii]mage|[Aa]ttachment|Segment|respond|Prompt)[^"]*"' /tmp/fm-api.json | sort -u > /tmp/fm-names.txt || true
+          wc -c /tmp/fm-api.json; wc -l /tmp/fm-names.txt
       - name: Build the eval CLI
         script: |
           set -eo pipefail
@@ -46,8 +48,8 @@ workflows:
             mac-prototype/FMEval/Sources/fmeval/Analyzer.swift || true
     artifacts:
       - /tmp/fmeval-build.log
-      - /tmp/fm-image-api.txt
-      - /tmp/FoundationModels.swiftinterface
+      - /tmp/fm-api.json
+      - /tmp/fm-names.txt
 
   ios-plugin-compile-check:
     name: iOS app + FM plugin compile check (iOS 27 SDK)
