@@ -22,12 +22,15 @@ workflows:
           xcrun --show-sdk-version --sdk macosx
       - name: Dump FoundationModels API surface (ground truth for Prompt/respond)
         script: |
-          set -eo pipefail
+          set -e
           SDK=$(xcrun --show-sdk-path --sdk macosx)
-          IFACE=$(find "$SDK/System/Library/Frameworks/FoundationModels.framework" -name "*.swiftinterface" | head -1)
-          echo "interface: $IFACE"
-          # Everything about Prompt construction, image segments, and session calls
-          grep -nE "struct Prompt|extension Prompt|PromptRepresentable|PromptBuilder|buildExpression|init\(.*[Ii]mage|struct GeneratedImage|ImageSegment|func respond|LanguageModelSession|GenerationOptions|Transcript.Segment" "$IFACE" | head -120 | tee /tmp/fm-api-surface.txt
+          find "$SDK" -path "*FoundationModels*" -name "*.swiftinterface" > /tmp/fm-iface-list.txt || true
+          cat /tmp/fm-iface-list.txt
+          IFACE=$(head -1 /tmp/fm-iface-list.txt)
+          # Publish the whole interface — grep it locally instead of guessing patterns in CI
+          cp "$IFACE" /tmp/FoundationModels.swiftinterface
+          grep -nE "[Ii]mage|[Aa]ttachment|Segment" /tmp/FoundationModels.swiftinterface > /tmp/fm-image-api.txt || true
+          wc -l /tmp/fm-image-api.txt /tmp/FoundationModels.swiftinterface
       - name: Build the eval CLI
         script: |
           set -eo pipefail
@@ -43,7 +46,8 @@ workflows:
             mac-prototype/FMEval/Sources/fmeval/Analyzer.swift || true
     artifacts:
       - /tmp/fmeval-build.log
-      - /tmp/fm-api-surface.txt
+      - /tmp/fm-image-api.txt
+      - /tmp/FoundationModels.swiftinterface
 
   ios-plugin-compile-check:
     name: iOS app + FM plugin compile check (iOS 27 SDK)
