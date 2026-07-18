@@ -1,0 +1,65 @@
+# Codemagic compile-checks — pre-Mac risk burn-down for the Foundation Models work.
+#
+# Codemagic build machines are virtualized, so Apple Intelligence CANNOT run here:
+# these workflows verify that our FoundationModels code COMPILES against the real
+# iOS 27 / macOS 27 SDKs (the API-shape risk flagged in mac-prototype/README.md).
+# Model-quality scoring still requires the physical Mac.
+#
+# Both workflows are manual-trigger from the Codemagic UI. Connect the GitHub repo
+# in Codemagic, pick a workflow, Start new build. No signing, no upload, no secrets.
+
+workflows:
+  fmeval-compile-check:
+    name: FMEval compile check (macOS 27 SDK)
+    instance_type: mac_mini_m4
+    max_build_duration: 20
+    environment:
+      xcode: edge # latest Xcode incl. betas — needed for the FoundationModels SDK
+    scripts:
+      - name: Show Xcode / SDK
+        script: |
+          xcodebuild -version
+          xcrun --show-sdk-version --sdk macosx
+      - name: Build the eval CLI
+        script: |
+          cd mac-prototype/FMEval
+          swift build -c release 2>&1 | tee /tmp/fmeval-build.log
+      - name: Surface the flagged API sites on failure
+        ignore_failure: true
+        script: |
+          # If the build failed, the suspects (in order) live in Analyzer.swift:
+          # makeImagePrompt(text:image:), LanguageModelSession(instructions:),
+          # GenerationOptions(temperature:). See mac-prototype/README.md.
+          grep -n "makeImagePrompt\|LanguageModelSession\|GenerationOptions" \
+            mac-prototype/FMEval/Sources/fmeval/Analyzer.swift || true
+    artifacts:
+      - /tmp/fmeval-build.log
+
+  ios-plugin-compile-check:
+    name: iOS app + FM plugin compile check (iOS 27 SDK)
+    instance_type: mac_mini_m4
+    max_build_duration: 30
+    environment:
+      xcode: edge
+      node: 22
+    scripts:
+      - name: Web build
+        script: |
+          npm ci
+          npm run build
+      - name: Capacitor sync + pods
+        script: |
+          npx cap sync ios
+          cd ios/App
+          pod install
+      - name: Compile (no signing)
+        script: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee /tmp/ios-build.log
+    artifacts:
+      - /tmp/ios-build.log
