@@ -106,7 +106,9 @@ public class FoundationModelsAnalyzerPlugin: CAPPlugin, CAPBridgedPlugin {
         //           )
         //           let prompt = Prompt {
         //               "Analyze this meal photo and estimate its nutrition."
-        //               image  // image segment (iOS 27 multimodal prompt input)
+        //               // SDK-verified: Attachment(_: CGImage, orientation:) is
+        //               // PromptRepresentable (FoundationModels.Attachment<ImageAttachmentContent>)
+        //               Attachment(cgImage, orientation: nil).label("meal photo")
         //           }
         //           let response = try await session.respond(
         //               to: prompt,

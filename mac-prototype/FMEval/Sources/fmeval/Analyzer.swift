@@ -71,9 +71,13 @@ struct FoodAnalysis {
 // =====================================================================
 @available(macOS 27.0, *)
 func makeImagePrompt(text: String, image: CGImage) -> Prompt {
+    // Ground truth from the macOS 27 SDK (swift-api-digester dump):
+    // FoundationModels.Attachment<ImageAttachmentContent> has
+    // init(_: CGImage, orientation: CGImagePropertyOrientation?) and is
+    // PromptRepresentable, so it composes directly in the Prompt builder.
     Prompt {
         text
-        image
+        Attachment(image, orientation: nil).label("meal photo")
     }
 }
 
