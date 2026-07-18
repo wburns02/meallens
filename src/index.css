@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  /* MealLens — dark, food-warm palette */
+  --color-bg: #131110;
+  --color-card: #1c1917;
+  --color-card-raised: #242019;
+  --color-line: #2b2521;
+
+  --color-accent: #f59e0b; /* hot amber/apricot — calories & CTAs */
+  --color-accent-deep: #c67c06;
+
+  --color-protein: #d96a52; /* terracotta */
+  --color-carbs: #d9b35c; /* muted golden */
+  --color-fat: #7ba88f; /* sage/teal */
+
+  --color-ink: #f3ede4; /* soft cream */
+  --color-ink-dim: #a69c8f; /* warm muted */
+
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+html {
+  background-color: var(--color-bg);
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Signature numeric typography: every number lines up */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
