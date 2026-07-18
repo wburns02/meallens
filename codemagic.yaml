@@ -20,8 +20,17 @@ workflows:
         script: |
           xcodebuild -version
           xcrun --show-sdk-version --sdk macosx
+      - name: Dump FoundationModels API surface (ground truth for Prompt/respond)
+        script: |
+          set -eo pipefail
+          SDK=$(xcrun --show-sdk-path --sdk macosx)
+          IFACE=$(find "$SDK/System/Library/Frameworks/FoundationModels.framework" -name "*.swiftinterface" | head -1)
+          echo "interface: $IFACE"
+          # Everything about Prompt construction, image segments, and session calls
+          grep -nE "struct Prompt|extension Prompt|PromptRepresentable|PromptBuilder|buildExpression|init\(.*[Ii]mage|struct GeneratedImage|ImageSegment|func respond|LanguageModelSession|GenerationOptions|Transcript.Segment" "$IFACE" | head -120 | tee /tmp/fm-api-surface.txt
       - name: Build the eval CLI
         script: |
+          set -eo pipefail
           cd mac-prototype/FMEval
           swift build -c release 2>&1 | tee /tmp/fmeval-build.log
       - name: Surface the flagged API sites on failure
@@ -34,6 +43,7 @@ workflows:
             mac-prototype/FMEval/Sources/fmeval/Analyzer.swift || true
     artifacts:
       - /tmp/fmeval-build.log
+      - /tmp/fm-api-surface.txt
 
   ios-plugin-compile-check:
     name: iOS app + FM plugin compile check (iOS 27 SDK)
@@ -45,10 +55,12 @@ workflows:
     scripts:
       - name: Web build
         script: |
+          set -eo pipefail
           npm ci
           npm run build
       - name: Capacitor sync + pods
         script: |
+          set -eo pipefail
           npx cap sync ios
           cd ios/App
           pod install
