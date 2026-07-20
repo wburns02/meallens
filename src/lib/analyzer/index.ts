@@ -1,7 +1,7 @@
 import { CloudAnalyzer, cloudAnalyzerUrl } from './cloud'
 import { MockAnalyzer } from './mock'
 import { NativeAnalyzer, nativeAnalyzerAvailable } from './native'
-import type { NutritionAnalyzer } from './types'
+import { AnalyzerUnavailableError, type AnalysisResult, type NutritionAnalyzer } from './types'
 
 export { AnalyzerUnavailableError } from './types'
 export type { AnalysisResult, NutritionAnalyzer } from './types'
@@ -9,22 +9,55 @@ export { CloudAnalyzer } from './cloud'
 export { MockAnalyzer } from './mock'
 export { NativeAnalyzer } from './native'
 
-let cached: NutritionAnalyzer | null = null
+function candidates(): NutritionAnalyzer[] {
+  const list: NutritionAnalyzer[] = []
+  if (nativeAnalyzerAvailable()) list.push(new NativeAnalyzer())
+  if (cloudAnalyzerUrl()) list.push(new CloudAnalyzer())
+  list.push(new MockAnalyzer())
+  return list
+}
 
 /**
- * Pick the best available analyzer: native (on-device Apple Intelligence)
- * → cloud (VITE_ANALYZER_URL) → mock demo model. Memoized.
+ * Preference-ordered fallback chain: native (on-device Apple Intelligence)
+ * → cloud (VITE_ANALYZER_URL) → mock demo model.
+ *
+ * Presence is not ability: on iOS the native plugin is registered but rejects
+ * until the device runs iOS 27 with the Foundation Models wiring, so each
+ * analyze() walks the chain past AnalyzerUnavailableError and remembers the
+ * first analyzer that actually answers.
  */
-export function getAnalyzer(): NutritionAnalyzer {
-  if (!cached) {
-    if (nativeAnalyzerAvailable()) {
-      cached = new NativeAnalyzer()
-    } else if (cloudAnalyzerUrl()) {
-      cached = new CloudAnalyzer()
-    } else {
-      cached = new MockAnalyzer()
-    }
+class FallbackAnalyzer implements NutritionAnalyzer {
+  private chain = candidates()
+  private working: NutritionAnalyzer | null = null
+
+  get id(): string {
+    return (this.working ?? this.chain[0]).id
   }
+
+  async analyze(photo: Blob): Promise<AnalysisResult> {
+    if (this.working) return this.working.analyze(photo)
+    let lastErr: unknown = null
+    for (const analyzer of this.chain) {
+      try {
+        const result = await analyzer.analyze(photo)
+        this.working = analyzer
+        return result
+      } catch (err) {
+        if (err instanceof AnalyzerUnavailableError) {
+          lastErr = err
+          continue
+        }
+        throw err
+      }
+    }
+    throw lastErr ?? new AnalyzerUnavailableError('none', 'no analyzer in chain')
+  }
+}
+
+let cached: FallbackAnalyzer | null = null
+
+export function getAnalyzer(): NutritionAnalyzer {
+  if (!cached) cached = new FallbackAnalyzer()
   return cached
 }
 
