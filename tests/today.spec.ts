@@ -24,7 +24,7 @@ test.describe('today', () => {
     const sheet = page.getByRole('dialog', { name: 'Analyze meal photo' })
     await expect(sheet).toBeVisible()
     // Mock analyzer holds the analyzing phase for ~700ms.
-    await expect(sheet.getByText(/Analyzing with /)).toBeVisible()
+    await expect(sheet.getByText(/Analyzing/)).toBeVisible()
 
     // Results: editable rows appear once analysis resolves.
     await expect(sheet.getByText('Detected items')).toBeVisible({ timeout: 5000 })

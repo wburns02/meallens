@@ -34,7 +34,7 @@ export class CloudAnalyzer implements NutritionAnalyzer {
       }
       return {
         items: data.items,
-        modelId: this.id,
+        modelId: (data as { modelId?: string }).modelId || this.id,
         latencyMs: Math.round(performance.now() - started),
       }
     } catch (err) {

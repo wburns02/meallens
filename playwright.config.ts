@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
-const BASE_URL = 'http://localhost:5173'
+// 5173 is occupied on this workstation by local-companion. Do not reuse it.
+const BASE_URL = 'http://localhost:5174'
 
 export default defineConfig({
   testDir: './tests',
@@ -17,9 +18,10 @@ export default defineConfig({
     // HMR websocket keeps the network permanently busy.
   },
   webServer: {
-    command: 'npm run dev',
+    // Keep tests on the mock analyzer. The 3090 service is for `npm run dev`.
+    command: 'VITE_ANALYZER_URL= npx vite --port 5174 --strictPort',
     url: BASE_URL,
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     timeout: 30_000,
   },
   projects: [

@@ -84,9 +84,10 @@ export function PaywallPage() {
           Premium goes deeper.
         </h1>
         <p className="max-w-[34ch] text-[15px] leading-relaxed text-ink-dim">
-          Logging is unlimited and free because analysis runs on-device with
-          Apple Intelligence — your photos never leave your phone. Premium
-          funds development and unlocks depth.
+          Logging is unlimited and free. Analysis tries on-device Apple
+          Intelligence first, then a local 3090 vision model on your
+          Tailscale network. You confirm every item. Premium funds
+          development and unlocks depth.
         </p>
       </header>
 

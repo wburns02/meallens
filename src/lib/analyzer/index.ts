@@ -61,13 +61,22 @@ export function getAnalyzer(): NutritionAnalyzer {
   return cached
 }
 
+/** Preference-ordered analyzer ids for the current runtime (presence, not ability). */
+export function analyzerChainIds(): string[] {
+  return candidates().map((a) => a.id)
+}
+
 /** Human-readable source label for a modelId, for display in the UI. */
 export function analyzerSourceLabel(id: string): string {
   switch (id) {
     case 'apple-fm-v1':
       return 'On-device Apple Intelligence'
+    case 'apple-mac-v1':
+      return 'Apple Intelligence on your Mac'
     case 'cloud-v1':
-      return 'Cloud'
+      return 'Local 3090 vision'
+    case 'local-vl-v1':
+      return 'Local 3090 vision'
     case 'mock-v1':
       return 'Demo model'
     default:

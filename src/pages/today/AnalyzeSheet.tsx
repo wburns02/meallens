@@ -109,6 +109,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   const [drafts, setDrafts] = useState<DraftItem[]>([])
   const [attempt, setAttempt] = useState(0)
   const [logging, setLogging] = useState(false)
+  const [usedModelId, setUsedModelId] = useState<string | null>(null)
 
   // StrictMode-safe preview URL: created in an effect so the simulated
   // remount revokes its own URL and mints a fresh one.
@@ -118,8 +119,6 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     setPreviewUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [file])
-
-  const sourceLabel = analyzerSourceLabel(getAnalyzer().id)
 
   // Lock body scroll while the sheet is open.
   useEffect(() => {
@@ -137,6 +136,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       .analyze(file)
       .then((result) => {
         if (cancelled) return
+        setUsedModelId(result.modelId)
         setDrafts(result.items.map(toDraft))
         setPhase('ready')
       })
@@ -144,7 +144,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         if (cancelled) return
         setErrorMsg(
           err instanceof AnalyzerUnavailableError
-            ? `${sourceLabel} isn't available right now.`
+            ? 'No analyzer answered. On-device Apple Intelligence is only on iOS 27+, and the Tailscale 3090 hop did not respond.'
             : 'Something went wrong while analyzing the photo.',
         )
         setPhase('error')
@@ -152,7 +152,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     return () => {
       cancelled = true
     }
-  }, [file, attempt, sourceLabel])
+  }, [file, attempt])
 
   const updateDraft = (id: string, patch: Partial<DraftItem>) => {
     setDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
@@ -260,7 +260,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
           {phase === 'analyzing' ? (
             <div className="flex items-center justify-center gap-2 py-4 text-sm text-ink-dim">
               <Loader2 size={16} className="animate-spin text-accent" />
-              <span>Analyzing with {sourceLabel}…</span>
+              <span>Analyzing…</span>
             </div>
           ) : null}
 
@@ -285,6 +285,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
             <div className="space-y-2.5">
               <p className="text-xs font-medium uppercase tracking-widest text-ink-dim">
                 Detected items
+                {usedModelId ? ` · ${analyzerSourceLabel(usedModelId)}` : ''}
               </p>
               {drafts.length === 0 ? (
                 <p className="py-2 text-sm text-ink-dim">

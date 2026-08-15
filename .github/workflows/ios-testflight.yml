@@ -40,6 +40,9 @@ jobs:
     env:
       TEAM_ID: '54GH226557'
       BUNDLE_ID: 'com.ecbtx.meallens'
+      # Baked into the JS bundle. TestFlight build 5/6 had none and fell through
+      # to the demo model. Do not point this at Funnel / (Conductor on :8787).
+      VITE_ANALYZER_URL: 'https://optiplex-5080.tailad2d5f.ts.net:8443/analyze'
     steps:
       - uses: actions/checkout@v4
 
@@ -61,7 +64,17 @@ jobs:
         run: npm ci
 
       - name: Build the web app
-        run: npm run build
+        run: |
+          set -eo pipefail
+          npm run build
+          python3 - <<'PY'
+          from pathlib import Path
+          js = next(Path("dist/assets").glob("index-*.js")).read_text()
+          needle = "optiplex-5080.tailad2d5f.ts.net:8443/analyze"
+          if needle not in js:
+              raise SystemExit(f"FAIL: production JS missing baked analyzer URL ({needle})")
+          print("bake ok", needle)
+          PY
 
       - name: Capacitor sync iOS
         run: npx cap sync ios
@@ -74,7 +87,12 @@ jobs:
       - name: Set a unique build number
         run: |
           cd ios/App
-          agvtool new-version -all "${{ github.run_number }}"
+          # TestFlight already has 5 and 6. github.run_number starts at 1 per
+          # workflow; floor at 7 so a fresh runner cannot collide.
+          N="${{ github.run_number }}"
+          if [ "$N" -le 6 ]; then N=7; fi
+          echo "CFBundleVersion=$N"
+          agvtool new-version -all "$N"
 
       - name: Install the App Store Connect API key (for upload)
         run: |

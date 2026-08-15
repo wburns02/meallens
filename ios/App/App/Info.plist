@@ -23,9 +23,33 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>MealLens analyzes photos of your meals to estimate nutrition — photos are processed on this device.</string>
+	<string>MealLens analyzes photos of your meals to estimate nutrition. On iOS 27+ this can run on-device. Otherwise the photo is sent over your private Tailscale network to a local analyzer you control. You confirm every item before it logs.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>MealLens lets you pick an existing meal photo to estimate its nutrition — photos are processed on this device.</string>
+	<string>MealLens lets you pick an existing meal photo to estimate its nutrition. On iOS 27+ this can run on-device. Otherwise the photo is sent over your private Tailscale network to a local analyzer you control. You confirm every item before it logs.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>optiplex-5080.tailad2d5f.ts.net</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionRequiresForwardSecrecy</key>
+				<false/>
+			</dict>
+			<key>100.82.237.57</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSExceptionRequiresForwardSecrecy</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

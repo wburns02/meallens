@@ -14,7 +14,7 @@ export function AboutCard() {
           </span>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-ink-dim">
-          Made for iPhone · analysis on-device
+          Made for iPhone · on-device first, local 3090 fallback
         </p>
       </div>
       <button
