@@ -12,8 +12,13 @@ export { NativeAnalyzer } from './native'
 function candidates(): NutritionAnalyzer[] {
   const list: NutritionAnalyzer[] = []
   if (nativeAnalyzerAvailable()) list.push(new NativeAnalyzer())
-  if (cloudAnalyzerUrl()) list.push(new CloudAnalyzer())
-  list.push(new MockAnalyzer())
+  if (cloudAnalyzerUrl()) {
+    // A baked analyzer URL means this is a real build. Never fall through to
+    // the demo meal table — that turned a grapefruit into spaghetti.
+    list.push(new CloudAnalyzer())
+  } else {
+    list.push(new MockAnalyzer())
+  }
   return list
 }
 

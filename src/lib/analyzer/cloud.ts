@@ -26,7 +26,17 @@ export class CloudAnalyzer implements NutritionAnalyzer {
         body: photo,
       })
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`)
+        // Do not wrap this as a soft "unavailable" if the caller would
+        // otherwise invent a demo meal. The fallback chain only treats
+        // AnalyzerUnavailableError as skippable.
+        let detail = `HTTP ${res.status}`
+        try {
+          const errBody = (await res.json()) as { error?: string }
+          if (errBody.error) detail = `${detail}: ${errBody.error}`
+        } catch {
+          /* body was not JSON */
+        }
+        throw new Error(detail)
       }
       const data = (await res.json()) as { items?: FoodItem[] }
       if (!Array.isArray(data.items)) {
@@ -39,10 +49,13 @@ export class CloudAnalyzer implements NutritionAnalyzer {
       }
     } catch (err) {
       if (err instanceof AnalyzerUnavailableError) throw err
-      throw new AnalyzerUnavailableError(
-        this.id,
-        err instanceof Error ? err.message : String(err),
-      )
+      const msg = err instanceof Error ? err.message : String(err)
+      // HTTP answers from the 3090 are real failures, not "this backend is
+      // missing." Let them surface instead of falling through to the demo.
+      if (msg.startsWith('HTTP ')) {
+        throw err instanceof Error ? err : new Error(msg)
+      }
+      throw new AnalyzerUnavailableError(this.id, msg)
     }
   }
 }

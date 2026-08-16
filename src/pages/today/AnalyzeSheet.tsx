@@ -97,6 +97,17 @@ async function downscaleToDataUrl(file: File): Promise<string> {
   }
 }
 
+async function fileToAnalyzeBlob(file: File): Promise<Blob> {
+  try {
+    const dataUrl = await downscaleToDataUrl(file)
+    const res = await fetch(dataUrl)
+    return await res.blob()
+  } catch {
+    // Server can still convert HEIC; send the original if canvas decode fails.
+    return file
+  }
+}
+
 const KEYFRAMES = `
 @keyframes ml-fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes ml-slide-up { from { transform: translateY(32px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
@@ -132,8 +143,8 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   useEffect(() => {
     let cancelled = false
     setPhase('analyzing')
-    getAnalyzer()
-      .analyze(file)
+    fileToAnalyzeBlob(file)
+      .then((blob) => getAnalyzer().analyze(blob))
       .then((result) => {
         if (cancelled) return
         setUsedModelId(result.modelId)
