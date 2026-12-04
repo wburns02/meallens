@@ -43,6 +43,38 @@ export interface Store {
 // Persistence
 // ---------------------------------------------------------------------------
 
+/** A finite number, or the fallback. Stored macros feed arithmetic and text. */
+function num(v: unknown, fallback = 0): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback
+}
+
+/** Keep only object items, with a string name and numeric macros. */
+function sanitizeItems(raw: unknown[]): FoodItem[] {
+  return raw
+    .filter((it): it is Partial<FoodItem> => !!it && typeof it === 'object')
+    .map((it, i) => ({
+      ...it,
+      id: typeof it.id === 'string' ? it.id : `item-${i}`,
+      name: typeof it.name === 'string' ? it.name : 'Unnamed item',
+      calories: num(it.calories),
+      protein: num(it.protein),
+      carbs: num(it.carbs),
+      fat: num(it.fat),
+      confidence: num(it.confidence, 0.5),
+      ...(it.portion === undefined ? {} : { portion: num(it.portion, 1) || 1 }),
+    }))
+}
+
+/** Each goal a positive finite number, else its default. */
+function sanitizeGoals(raw: unknown): Goals {
+  const g = raw && typeof raw === 'object' ? (raw as Partial<Goals>) : {}
+  const pick = (k: keyof Goals) => {
+    const v = num(g[k], DEFAULT_GOALS[k])
+    return v > 0 ? v : DEFAULT_GOALS[k]
+  }
+  return { calories: pick('calories'), protein: pick('protein'), carbs: pick('carbs'), fat: pick('fat') }
+}
+
 /** Keep only well-formed days and meals, so one bad record cannot blank the app. */
 function sanitizeLogs(raw: unknown): DayLog[] {
   if (!Array.isArray(raw)) return []
@@ -51,9 +83,11 @@ function sanitizeLogs(raw: unknown): DayLog[] {
     if (!d || typeof d !== 'object') continue
     const day = d as Partial<DayLog>
     if (typeof day.date !== 'string' || !Array.isArray(day.meals)) continue
-    const meals = day.meals.filter(
-      (m) => !!m && typeof m === 'object' && typeof m.id === 'string' && Array.isArray(m.items),
-    )
+    const meals = day.meals
+      .filter(
+        (m) => !!m && typeof m === 'object' && typeof m.id === 'string' && Array.isArray(m.items),
+      )
+      .map((m) => ({ ...m, items: sanitizeItems(m.items) }))
     out.push({ ...day, date: day.date, meals } as DayLog)
   }
   return out
@@ -66,7 +100,7 @@ function loadState(): PersistedState {
       const parsed = JSON.parse(raw) as Partial<PersistedState>
       return {
         logs: sanitizeLogs(parsed.logs),
-        goals: parsed.goals ?? DEFAULT_GOALS,
+        goals: sanitizeGoals(parsed.goals),
       }
     }
   } catch {

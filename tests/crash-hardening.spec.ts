@@ -109,6 +109,20 @@ test.describe('crash hardening', () => {
     })
     expect(seeded).toBeGreaterThan(5)
     expect(seeded).toBeLessThan(500) // storage really is full
+    // Fill the last gap (up to one photo) so the next write cannot fit.
+    await page.evaluate(() => {
+      let pad = ''
+      for (const chunk of [100_000, 10_000, 1000, 100, 10, 1]) {
+        for (;;) {
+          try {
+            localStorage.setItem('test.pad', pad + 'A'.repeat(chunk))
+            pad += 'A'.repeat(chunk)
+          } catch {
+            break
+          }
+        }
+      }
+    })
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.locator('input[type=file]:not([capture])').setInputFiles({
@@ -163,17 +177,42 @@ test.describe('crash hardening', () => {
   })
 })
 
-// Uses the bare Playwright test: the boundary logs MEALLENS_CRASH to the console on purpose.
-base('a render error shows the recovery screen, not a blank app', async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem('meallens.onboarded', '1')
-    // Corrupt goals: an object where a number is rendered throws in React.
+test('corrupt stored goals and items fall back to safe values', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.evaluate(() => {
+    const today = new Date()
+    const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
     localStorage.setItem(
       'meallens.v1',
-      JSON.stringify({ logs: [], goals: { calories: { bad: true }, protein: {}, carbs: {}, fat: {} } }),
+      JSON.stringify({
+        goals: { calories: { bad: true }, protein: 'x', carbs: -5, fat: null },
+        logs: [
+          {
+            date: key,
+            meals: [
+              {
+                id: 'm1',
+                timestamp: Date.now(),
+                items: [null, { name: { x: 1 }, calories: '300', protein: 10, carbs: 5, fat: 2 }],
+              },
+            ],
+          },
+        ],
+      }),
     )
   })
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const main = page.locator('main')
+  await expect(main).toContainText(/2,?200/)
+  await expect(main).toContainText('Unnamed item')
+  await expect(main).not.toContainText('NaN')
+  await expect(main).not.toContainText('[object Object]')
+})
+
+// Uses the bare Playwright test: the boundary logs MEALLENS_CRASH to the console on purpose.
+base('a render error shows the recovery screen, not a blank app', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('meallens.onboarded', '1'))
+  await page.goto('/?crash=render', { waitUntil: 'domcontentloaded' })
   const alert = page.getByRole('alert')
   await expect(alert).toContainText('Something went wrong')
   await expect(alert).toContainText('Your logged meals are safe')
