@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CircleCheck,
   CircleQuestionMark,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { getAnalyzer } from '../../lib/analyzer'
+import { markPhotoInFlight } from '../../lib/crashLog'
 import { hapticSuccess } from '../../lib/haptics'
 import {
   confidenceLabel,
@@ -154,8 +155,55 @@ function decodeViaFileReader(file: File): Promise<HTMLImageElement> {
   })
 }
 
-/** Draw the photo to a canvas capped at 640px on the long edge → jpeg 0.7 dataURL. */
-async function downscaleToDataUrl(file: File): Promise<string> {
+/** crypto.randomUUID needs iOS 15.4+ and a secure context; fall back if missing. */
+function newId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID()
+    }
+  } catch {
+    /* fall through */
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+interface PreparedPhoto {
+  /** ~1024px jpeg for the on-screen preview (never the full-size original). */
+  preview: string
+  /** 640px jpeg 0.7: sent to the analyzer and stored with the meal. */
+  thumb: string
+}
+
+/** Draw `source` onto a fresh canvas capped at `maxEdge`, return it. */
+function drawScaled(
+  source: CanvasImageSource,
+  sw: number,
+  sh: number,
+  maxEdge: number,
+): HTMLCanvasElement {
+  const scale = Math.min(1, maxEdge / Math.max(sw, sh))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(sw * scale))
+  canvas.height = Math.max(1, Math.round(sh * scale))
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('canvas 2d unavailable')
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+/** Release a canvas backing store now instead of waiting for GC (iOS caps canvas memory). */
+function freeCanvas(c: HTMLCanvasElement | null) {
+  if (!c) return
+  c.width = 0
+  c.height = 0
+}
+
+/**
+ * Decode the photo exactly once, then derive the preview and the thumbnail
+ * from small canvases. A 48MP iPhone photo is ~190MB decoded; decoding it
+ * three times (preview, analyze, save) got the iOS web process killed.
+ */
+async function preparePhoto(file: File): Promise<PreparedPhoto> {
   let source: ImageBitmap | HTMLImageElement
   try {
     source = await createImageBitmap(file)
@@ -164,6 +212,8 @@ async function downscaleToDataUrl(file: File): Promise<string> {
   }
   const isBitmap =
     typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap
+  let big: HTMLCanvasElement | null = null
+  let small: HTMLCanvasElement | null = null
   try {
     const sw = isBitmap
       ? (source as ImageBitmap).width
@@ -171,32 +221,31 @@ async function downscaleToDataUrl(file: File): Promise<string> {
     const sh = isBitmap
       ? (source as ImageBitmap).height
       : (source as HTMLImageElement).naturalHeight
-    const long = Math.max(sw, sh)
-    if (long === 0) throw new Error('empty image')
-    const scale = Math.min(1, 640 / long)
-    const w = Math.max(1, Math.round(sw * scale))
-    const h = Math.max(1, Math.round(sh * scale))
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('canvas 2d unavailable')
-    ctx.drawImage(source, 0, 0, w, h)
-    return canvas.toDataURL('image/jpeg', 0.7)
-  } finally {
+    if (Math.max(sw, sh) === 0) throw new Error('empty image')
+    big = drawScaled(source, sw, sh, 1024)
+    // Drop the full-size decode before making anything else.
     if (isBitmap) (source as ImageBitmap).close()
+    else (source as HTMLImageElement).src = ''
+    const preview = big.toDataURL('image/jpeg', 0.8)
+    small = drawScaled(big, big.width, big.height, 640)
+    const thumb = small.toDataURL('image/jpeg', 0.7)
+    return { preview, thumb }
+  } finally {
+    if (isBitmap) {
+      try {
+        ;(source as ImageBitmap).close()
+      } catch {
+        /* already closed */
+      }
+    }
+    freeCanvas(big)
+    freeCanvas(small)
   }
 }
 
-async function fileToAnalyzeBlob(file: File): Promise<Blob> {
-  try {
-    const dataUrl = await downscaleToDataUrl(file)
-    const res = await fetch(dataUrl)
-    return await res.blob()
-  } catch {
-    // Server can still convert HEIC; send the original if canvas decode fails.
-    return file
-  }
+async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
+  const res = await fetch(dataUrl)
+  return res.blob()
 }
 
 const FOCUSABLE =
@@ -234,14 +283,23 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   const [usedModelId, setUsedModelId] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
 
-  // StrictMode-safe preview URL: created in an effect so the simulated
-  // remount revokes its own URL and mints a fresh one.
+  // Decode once per file (memoized so StrictMode's double effects and the
+  // retry button reuse it). Null = decode failed: the analyzer still gets the
+  // original file (the server converts HEIC) and the meal saves without a photo.
+  const prepared = useMemo(() => preparePhoto(file).catch(() => null), [file])
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [noPreview, setNoPreview] = useState(false)
   useEffect(() => {
-    const url = URL.createObjectURL(file)
-    setPreviewUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
+    let live = true
+    prepared.then((p) => {
+      if (!live) return
+      if (p) setPreviewUrl(p.preview)
+      else setNoPreview(true)
+    })
+    return () => {
+      live = false
+    }
+  }, [prepared])
 
   // Lock body scroll while the sheet is open.
   useEffect(() => {
@@ -265,7 +323,9 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   useEffect(() => {
     let cancelled = false
     setPhase('analyzing')
-    fileToAnalyzeBlob(file)
+    markPhotoInFlight(true)
+    prepared
+      .then((p) => (p ? dataUrlToBlob(p.thumb).catch(() => file) : file))
       .then((blob) => getAnalyzer().analyze(blob))
       .then((result) => {
         if (cancelled) return
@@ -277,10 +337,12 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         if (cancelled) return
         setPhase('error')
       })
+      .finally(() => markPhotoInFlight(false))
     return () => {
       cancelled = true
+      markPhotoInFlight(false)
     }
-  }, [file, attempt])
+  }, [file, prepared, attempt])
 
   const updateDraft = (id: string, patch: Partial<DraftItem>) => {
     setDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
@@ -298,7 +360,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     setDrafts((prev) => [
       ...prev,
       {
-        id: crypto.randomUUID(),
+        id: newId(),
         name: '',
         caloriesText: '',
         protein: 0,
@@ -353,9 +415,9 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     setLogging(true)
     let photoDataUrl: string | undefined
     try {
-      photoDataUrl = await downscaleToDataUrl(file)
+      photoDataUrl = (await prepared)?.thumb
     } catch {
-      // Photo failed to downscale — log the meal without it.
+      // Photo failed to decode: log the meal without it.
     }
     const items: FoodItem[] = keptDrafts.map((d) => ({
       id: d.id,
@@ -374,7 +436,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     }
     if (!provisional) hapticSuccess()
     onLog({
-      id: crypto.randomUUID(),
+      id: newId(),
       timestamp: Date.now(),
       ...(photoDataUrl ? { photoDataUrl } : {}),
       ...(provisional ? { provisional: true } : {}),
@@ -414,6 +476,10 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
                 alt="Meal photo"
                 className="h-full w-full object-cover"
               />
+            ) : noPreview ? (
+              <div className="flex h-full w-full items-center justify-center bg-black text-xs text-white/70">
+                Preview unavailable
+              </div>
             ) : (
               <div className="h-full w-full bg-black" aria-hidden />
             )}

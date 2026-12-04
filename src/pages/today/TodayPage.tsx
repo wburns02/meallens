@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Camera, Check, Flame, ImagePlus } from 'lucide-react'
+import { Camera, Check, Flame, ImagePlus, TriangleAlert } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { hapticSuccess, hapticTap } from '../../lib/haptics'
 import { useStore } from '../../lib/store'
+import { consumeInterruptedPhoto } from '../../lib/crashLog'
 import { dayTotals, type Meal } from '../../lib/types'
 import { AnalyzeSheet } from './AnalyzeSheet'
 import { CalorieHero } from './CalorieHero'
@@ -25,6 +26,15 @@ export function TodayPage() {
     },
     [],
   )
+
+  // iOS can kill the web process mid-photo; Capacitor then reloads the app.
+  // Say so instead of leaving the user wondering where the sheet went.
+  const [restartNotice, setRestartNotice] = useState(() => consumeInterruptedPhoto())
+  useEffect(() => {
+    if (!restartNotice) return
+    const t = setTimeout(() => setRestartNotice(false), 6000)
+    return () => clearTimeout(t)
+  }, [restartNotice])
 
   const handlePick = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null
@@ -138,6 +148,16 @@ export function TodayPage() {
           onLog={handleLogged}
           onDiscard={() => setPhotoFile(null)}
         />
+      ) : null}
+
+      {restartNotice && !toastVisible ? (
+        <div
+          role="status"
+          className="fixed bottom-24 left-1/2 z-30 flex max-w-[90vw] -translate-x-1/2 items-center gap-2 rounded-2xl border border-line bg-card-raised px-4 py-2.5 text-sm font-medium text-ink shadow-lg shadow-accent-ink/25"
+        >
+          <TriangleAlert size={15} className="shrink-0 text-accent-text" aria-hidden />
+          MealLens restarted while reading that photo. Try it again.
+        </div>
       ) : null}
 
       {toastVisible ? (

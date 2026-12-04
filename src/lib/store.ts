@@ -43,13 +43,29 @@ export interface Store {
 // Persistence
 // ---------------------------------------------------------------------------
 
+/** Keep only well-formed days and meals, so one bad record cannot blank the app. */
+function sanitizeLogs(raw: unknown): DayLog[] {
+  if (!Array.isArray(raw)) return []
+  const out: DayLog[] = []
+  for (const d of raw as unknown[]) {
+    if (!d || typeof d !== 'object') continue
+    const day = d as Partial<DayLog>
+    if (typeof day.date !== 'string' || !Array.isArray(day.meals)) continue
+    const meals = day.meals.filter(
+      (m) => !!m && typeof m === 'object' && typeof m.id === 'string' && Array.isArray(m.items),
+    )
+    out.push({ ...day, date: day.date, meals } as DayLog)
+  }
+  return out
+}
+
 function loadState(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>
       return {
-        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+        logs: sanitizeLogs(parsed.logs),
         goals: parsed.goals ?? DEFAULT_GOALS,
       }
     }
@@ -59,8 +75,47 @@ function loadState(): PersistedState {
   return { logs: [], goals: DEFAULT_GOALS }
 }
 
+/** Drop the photo from the oldest meal that still has one. False if none left. */
+function dropOldestPhoto(logs: DayLog[]): DayLog[] | null {
+  const order = [...logs].sort((a, b) => a.date.localeCompare(b.date))
+  for (const day of order) {
+    const idx = day.meals.findIndex((m) => m.photoDataUrl)
+    if (idx === -1) continue
+    return logs.map((d) =>
+      d === day
+        ? {
+            ...d,
+            meals: d.meals.map((m, i) => {
+              if (i !== idx) return m
+              const { photoDataUrl: _drop, ...rest } = m
+              void _drop
+              return rest
+            }),
+          }
+        : d,
+    )
+  }
+  return null
+}
+
+/**
+ * Persist, never throw. iOS gives localStorage about 5 MB; every meal photo
+ * is a ~60 KB thumbnail, so a long history can fill it. When it is full,
+ * drop thumbnails from the oldest meals (the meals and macros stay) until the
+ * write fits. A throw here would run inside a React effect and blank the app.
+ */
 function saveState(state: PersistedState): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  let logs = state.logs
+  for (let i = 0; i < 2000; i += 1) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, logs }))
+      return
+    } catch {
+      const trimmed = dropOldestPhoto(logs)
+      if (!trimmed) return
+      logs = trimmed
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
