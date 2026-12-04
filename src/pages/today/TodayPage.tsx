@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Camera, Check, Flame, ImagePlus } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
+import { hapticSuccess, hapticTap } from '../../lib/haptics'
 import { useStore } from '../../lib/store'
 import { dayTotals, type Meal } from '../../lib/types'
 import { AnalyzeSheet } from './AnalyzeSheet'
@@ -36,8 +37,19 @@ export function TodayPage() {
     addMeal(meal)
     setPhotoFile(null)
     setToastVisible(true)
+    hapticSuccess()
     if (toastTimer.current) clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToastVisible(false), 2200)
+  }
+
+  const openCamera = () => {
+    hapticTap()
+    cameraInput.current?.click()
+  }
+
+  const openLibrary = () => {
+    hapticTap()
+    libraryInput.current?.click()
   }
 
   const meals = [...todayLog.meals].sort((a, b) => b.timestamp - a.timestamp)
@@ -46,33 +58,38 @@ export function TodayPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h1 className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-text [font-variant-caps:small-caps]">
-          MealLens
-        </h1>
+        <div className="flex items-center gap-2">
+          <img
+            src="/brand/emblem-192.png"
+            alt=""
+            width={28}
+            height={28}
+            className="rounded-lg"
+          />
+          <h1 className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-text [font-variant-caps:small-caps]">
+            MealLens
+          </h1>
+        </div>
         <span
-          className={`tabular-nums inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`tabular-nums inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
             streakHot
               ? 'border-accent/30 bg-accent/10 text-accent-text'
               : 'border-line bg-card text-ink-dim'
           }`}
         >
           <Flame size={13} aria-hidden />
-          {streak} day streak
+          {streak > 0 ? `${streak} day streak` : 'Start a streak'}
         </span>
       </header>
 
       <CalorieHero totals={totals} goals={goals} />
 
       <div className="space-y-2.5">
-        <Button full onClick={() => cameraInput.current?.click()} className="py-4">
+        <Button full onClick={openCamera} className="min-h-11 py-4">
           <Camera size={19} aria-hidden />
           Snap a meal
         </Button>
-        <Button
-          variant="secondary"
-          full
-          onClick={() => libraryInput.current?.click()}
-        >
+        <Button variant="secondary" full onClick={openLibrary} className="min-h-11">
           <ImagePlus size={16} aria-hidden />
           Add from library
         </Button>
@@ -125,7 +142,7 @@ export function TodayPage() {
       {toastVisible ? (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-card-raised px-4 py-2.5 text-sm font-medium text-ink shadow-[var(--shadow-raised)]"
+          className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-card-raised px-4 py-2.5 text-sm font-medium text-ink shadow-lg shadow-accent-ink/25"
           style={{ animation: 'ml-toast-in 240ms cubic-bezier(0.32, 0.72, 0.36, 1) both' }}
         >
           <style>{`@keyframes ml-toast-in { from { opacity: 0; transform: translate(-50%, 10px) } to { opacity: 1; transform: translate(-50%, 0) } }`}</style>
