@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CircleCheck,
   CircleQuestionMark,
+  History,
   Loader2,
   Plus,
   TriangleAlert,
@@ -16,6 +17,7 @@ import {
   PORTION_STEPS,
   scaleItem,
 } from '../../lib/portion'
+import { recallPortion, rememberPortion } from '../../lib/portionMemory'
 import type { FoodItem, Meal } from '../../lib/types'
 
 interface AnalyzeSheetProps {
@@ -43,6 +45,8 @@ interface DraftItem {
   baseFat: number
   /** Selected portion step. null for manual items and once the kcal field is typed over. */
   portion: number | null
+  /** The step remembered for this food from an earlier log. null when none. */
+  usual: number | null
   confidence: number
   manual: boolean
 }
@@ -100,9 +104,18 @@ function toDraft(item: FoodItem): DraftItem {
     baseCarbs: item.carbs,
     baseFat: item.fat,
     portion: 1,
+    usual: null,
     confidence: item.confidence,
     manual: false,
   }
+}
+
+/** Analyzer item → draft, starting at the portion remembered for this food (if any). */
+function toAnalyzedDraft(item: FoodItem): DraftItem {
+  const draft = toDraft(item)
+  const usual = recallPortion(item.name)
+  if (usual === null) return draft
+  return { ...applyPortion(draft, usual), usual }
 }
 
 /** Apply a portion step to a draft, always recomputed from the 1x base values. */
@@ -257,7 +270,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       .then((result) => {
         if (cancelled) return
         setUsedModelId(result.modelId)
-        setDrafts(result.items.map(toDraft))
+        setDrafts(result.items.map(toAnalyzedDraft))
         setPhase('ready')
       })
       .catch(() => {
@@ -296,6 +309,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         baseCarbs: 0,
         baseFat: 0,
         portion: null,
+        usual: null,
         confidence: 1,
         manual: true,
       },
@@ -354,6 +368,10 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       confidence: d.confidence,
       ...(d.portion !== null ? { portion: d.portion } : {}),
     }))
+    // Remember each logged step so the next scan of the same food starts there.
+    for (const d of keptDrafts) {
+      if (d.portion !== null) rememberPortion(d.name.trim(), d.portion)
+    }
     if (!provisional) hapticSuccess()
     onLog({
       id: crypto.randomUUID(),
@@ -539,6 +557,13 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
                             )
                           })}
                         </div>
+                      ) : null}
+
+                      {!d.manual && d.usual !== null && d.portion === d.usual ? (
+                        <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-dim">
+                          <History size={13} aria-hidden />
+                          Your usual
+                        </p>
                       ) : null}
 
                       <div className="tabular-nums mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-1 text-xs">
