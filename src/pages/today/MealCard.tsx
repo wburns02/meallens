@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleHelp, Trash2 } from 'lucide-react'
+import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
+import { hapticSuccess } from '../../lib/haptics'
 import { mealTotals, type Meal } from '../../lib/types'
 
 interface MealCardProps {
   meal: Meal
   onDelete: () => void
+  /** Clears the "check me" flag. Omit to hide the confirm action. */
+  onConfirm?: () => void
 }
 
 function formatTime(timestamp: number): string {
@@ -15,7 +19,7 @@ function formatTime(timestamp: number): string {
   })
 }
 
-export function MealCard({ meal, onDelete }: MealCardProps) {
+export function MealCard({ meal, onDelete, onConfirm }: MealCardProps) {
   const [armed, setArmed] = useState(false)
   const disarmTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -34,6 +38,11 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
     }
     if (disarmTimer.current) clearTimeout(disarmTimer.current)
     onDelete()
+  }
+
+  const handleConfirm = () => {
+    hapticSuccess()
+    onConfirm?.()
   }
 
   const totals = mealTotals(meal)
@@ -69,6 +78,11 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
                   <CircleHelp size={12} aria-hidden />
                   Check me
                 </span>
+              ) : null}
+              {meal.provisional && onConfirm ? (
+                <Button variant="secondary" onClick={handleConfirm} className="!px-3 !py-2 !text-sm">
+                  Looks right
+                </Button>
               ) : null}
             </div>
             <p className="tabular-nums shrink-0 text-[0.9375rem] font-bold text-accent-text">

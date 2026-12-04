@@ -10,7 +10,7 @@ import { EmptyState } from './EmptyState'
 import { MealCard } from './MealCard'
 
 export function TodayPage() {
-  const { todayLog, goals, streak, addMeal, deleteMeal } = useStore()
+  const { todayLog, goals, streak, addMeal, deleteMeal, confirmMeal } = useStore()
   const totals = dayTotals(todayLog)
 
   const cameraInput = useRef<HTMLInputElement>(null)
@@ -126,6 +126,7 @@ export function TodayPage() {
               key={meal.id}
               meal={meal}
               onDelete={() => deleteMeal(todayLog.date, meal.id)}
+              onConfirm={() => confirmMeal(todayLog.date, meal.id)}
             />
           ))}
         </section>
