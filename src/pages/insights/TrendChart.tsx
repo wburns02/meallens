@@ -11,6 +11,21 @@ const H = 104
 const TOP = 8
 const BASELINE = 96
 
+/**
+ * Text alternative. Values are zero-filled for unlogged days, so the average
+ * is taken over logged days only (value > 0), and the day count says how many.
+ */
+function trendSummary(values: number[], goalKcal: number): string {
+  const goal = `goal ${goalKcal.toLocaleString('en-US')} kcal`
+  const logged = values.filter((v) => v > 0)
+  const n = values.length
+  if (logged.length === 0) {
+    return `Trend: no meals logged in the last ${n} days, ${goal}.`
+  }
+  const avg = Math.round(logged.reduce((sum, v) => sum + v, 0) / logged.length)
+  return `Trend: average ${avg.toLocaleString('en-US')} kcal on ${logged.length} of the last ${n} days, ${goal}.`
+}
+
 export function TrendChart({ values, goalKcal, gradientId }: TrendChartProps) {
   const yMax = Math.max(...values, goalKcal, 100) * 1.06
   const n = values.length
@@ -30,7 +45,7 @@ export function TrendChart({ values, goalKcal, gradientId }: TrendChartProps) {
       viewBox={`0 0 ${W} ${H}`}
       className="w-full"
       role="img"
-      aria-label={`Daily calories over the last ${n} days`}
+      aria-label={trendSummary(values, goalKcal)}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

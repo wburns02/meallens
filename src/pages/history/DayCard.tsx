@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronDown, Lock } from 'lucide-react'
+import { AlertCircle, ChevronDown, Lock } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { dayTotals, toDateKey, type DayLog } from '../../lib/types'
 import { MacroBar } from './MacroBar'
@@ -7,6 +7,8 @@ import { MealRow } from './MealRow'
 
 interface DayCardProps {
   day: DayLog
+  /** Daily calorie goal; the header says whether the day went over it. */
+  goalKcal: number
   /** True when this day is outside the free 7-day window for a free user. */
   locked: boolean
   open: boolean
@@ -27,8 +29,20 @@ function dayLabel(dateKey: string): string {
   })
 }
 
-function DaySummary({ day, open, locked }: { day: DayLog; open?: boolean; locked?: boolean }) {
+function DaySummary({
+  day,
+  goalKcal,
+  open,
+  locked,
+}: {
+  day: DayLog
+  /** When set, the kcal line also states over or under goal (as text, not colour alone). */
+  goalKcal?: number
+  open?: boolean
+  locked?: boolean
+}) {
   const totals = dayTotals(day)
+  const over = goalKcal !== undefined && totals.calories > goalKcal
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -37,6 +51,21 @@ function DaySummary({ day, open, locked }: { day: DayLog; open?: boolean; locked
             {Math.round(totals.calories)}
           </span>{' '}
           <span className="text-xs text-ink-dim">kcal</span>
+          {goalKcal !== undefined && (
+            <>
+              {' '}
+              <span
+                className={`inline-flex items-center gap-1 align-middle text-xs font-semibold ${
+                  over ? 'text-ink' : 'text-ink-dim'
+                }`}
+              >
+                {over && (
+                  <AlertCircle size={13} className="text-accent-text" aria-hidden />
+                )}
+                {over ? 'Over goal' : 'Under goal'}
+              </span>
+            </>
+          )}
         </p>
         <p className="tabular-nums flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
           <span className="text-protein">{Math.round(totals.protein)}g P</span>
@@ -46,6 +75,7 @@ function DaySummary({ day, open, locked }: { day: DayLog; open?: boolean; locked
         {!locked && (
           <ChevronDown
             size={16}
+            aria-hidden
             className={`shrink-0 text-ink-dim transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
           />
         )}
@@ -57,7 +87,7 @@ function DaySummary({ day, open, locked }: { day: DayLog; open?: boolean; locked
   )
 }
 
-export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
+export function DayCard({ day, goalKcal, locked, open, onToggle }: DayCardProps) {
   const label = dayLabel(day.date)
   const meals = [...day.meals].sort((a, b) => a.timestamp - b.timestamp)
 
@@ -108,7 +138,7 @@ export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full px-5 py-4 text-left transition-colors hover:bg-card-raised/40 active:bg-card-raised/60"
+        className="min-h-11 w-full px-5 py-4 text-left transition-colors hover:bg-card-raised/40 active:bg-card-raised/60"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <span className="text-[0.9375rem] font-semibold text-ink">{label}</span>
@@ -117,7 +147,7 @@ export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
           </span>
         </div>
         <div className="mt-2">
-          <DaySummary day={day} open={open} />
+          <DaySummary day={day} goalKcal={goalKcal} open={open} />
         </div>
       </button>
 

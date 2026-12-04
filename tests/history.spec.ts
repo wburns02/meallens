@@ -38,4 +38,32 @@ test.describe('history', () => {
     await expect(page.getByText('Unlock your full history')).toHaveCount(0)
     await expect(page.getByText('Premium · full history unlocked')).toBeVisible()
   })
+
+  test('aria: first DayCard toggle exposes aria-expanded and a kcal name', async ({ page }) => {
+    await seed(page, '/history')
+
+    const toggle = page.locator('button[aria-expanded]').first()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // Accessible name carries the date, the total kcal and the goal status as text.
+    await expect(toggle).toHaveAccessibleName(/Today/)
+    await expect(toggle).toHaveAccessibleName(/kcal/)
+    await expect(toggle).toHaveAccessibleName(/over goal|under goal/i)
+
+    // 44 px minimum touch target.
+    const box = await toggle.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  })
+
+  test('label: every macro bar has a non-empty aria-label', async ({ page }) => {
+    await seed(page, '/history')
+
+    const bars = page.locator('[role="img"]')
+    const count = await bars.count()
+    expect(count, 'macro bars rendered').toBeGreaterThan(0)
+
+    for (let i = 0; i < count; i += 1) {
+      const label = (await bars.nth(i).getAttribute('aria-label')) ?? ''
+      expect(label.trim(), `macro bar ${i} aria-label`).toMatch(/^Protein \d+ grams?, carbs \d+ grams?, fat \d+ grams?$/)
+    }
+  })
 })
