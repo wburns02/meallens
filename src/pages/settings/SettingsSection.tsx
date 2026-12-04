@@ -41,7 +41,7 @@ interface SettingsRowProps {
 /** A generous static row inside a SettingsSection. */
 export function SettingsRow({ children, className = '' }: SettingsRowProps) {
   return (
-    <div className={`flex min-h-[3.25rem] flex-wrap items-center gap-x-3 gap-y-1 px-5 ${className}`}>
+    <div className={`flex min-h-[2.75rem] flex-wrap items-center gap-x-3 gap-y-1 px-5 ${className}`}>
       {children}
     </div>
   )
