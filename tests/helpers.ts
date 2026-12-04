@@ -3,12 +3,30 @@ import { test as base, expect, type Page } from '@playwright/test'
 /** Console noise that is not a product bug. */
 const IGNORED_ERRORS = /favicon|ResizeObserver|React DevTools/
 
+/** Cookie that `fresh(page)` sets so the onboarding init script stands down. */
+const FRESH_COOKIE = 'meallens_fresh'
+
 /**
  * Base test with a console-error collector: any console.error or uncaught
  * page error (outside the known-noise allowlist) fails the test at teardown.
+ *
+ * Also marks first-run onboarding as done before every document loads, so
+ * existing specs never see the welcome screens. A test that wants the real
+ * first launch calls `fresh(page)` before its first goto.
  */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    await page.addInitScript((freshCookie: string) => {
+      try {
+        if (document.cookie.split('; ').includes(`${freshCookie}=1`)) return
+        // Set only when missing, so a test's own value is never overwritten.
+        if (localStorage.getItem('meallens.onboarded') === null) {
+          localStorage.setItem('meallens.onboarded', '1')
+        }
+      } catch {
+        // about:blank has no storage origin: nothing to mark.
+      }
+    }, FRESH_COOKIE)
     const errors: string[] = []
     page.on('console', (msg) => {
       if (msg.type() === 'error' && !IGNORED_ERRORS.test(msg.text())) {
@@ -38,6 +56,17 @@ export async function seed(page: Page, route = '/'): Promise<void> {
   await page.goto(`${route}${sep}seed=demo`, { waitUntil: 'domcontentloaded' })
   await expect(page.locator('main')).not.toBeEmpty()
   await page.waitForTimeout(150) // let the store's persist effect settle
+}
+
+/**
+ * Opt this page out of the default "onboarding done" seeding, so the first
+ * launch shows the welcome screens. Call BEFORE the first goto. Works by a
+ * cookie the init script checks; the cookie stays set for the test's context.
+ */
+export async function fresh(page: Page): Promise<void> {
+  await page.context().addCookies([
+    { name: FRESH_COOKIE, value: '1', domain: 'localhost', path: '/' },
+  ])
 }
 
 /**
