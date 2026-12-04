@@ -31,14 +31,14 @@ function DaySummary({ day, open, locked }: { day: DayLog; open?: boolean; locked
   const totals = dayTotals(day)
   return (
     <>
-      <div className="flex items-baseline justify-between gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="min-w-0">
           <span className="tabular-nums text-lg font-bold text-accent-text">
             {Math.round(totals.calories)}
           </span>{' '}
           <span className="text-xs text-ink-dim">kcal</span>
         </p>
-        <p className="tabular-nums flex shrink-0 gap-3 text-xs font-medium">
+        <p className="tabular-nums flex shrink-0 flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
           <span className="text-protein">{Math.round(totals.protein)}g P</span>
           <span className="text-carbs">{Math.round(totals.carbs)}g C</span>
           <span className="text-fat">{Math.round(totals.fat)}g F</span>
@@ -65,7 +65,7 @@ export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
     return (
       <Card className="overflow-hidden p-0">
         {/* Date stays crisp — the user should see what they'd get */}
-        <p className="px-5 pt-4 text-[15px] font-semibold leading-none text-ink">
+        <p className="px-5 pt-4 text-[0.9375rem] font-semibold leading-none text-ink">
           {label}
         </p>
 
@@ -87,7 +87,7 @@ export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
             <p className="text-sm font-semibold text-ink">
               Unlock your full history
             </p>
-            <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-text">
+            <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[0.6875rem] font-semibold uppercase tracking-wider text-accent-text">
               MealLens Premium
             </span>
             <Link
@@ -110,8 +110,8 @@ export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
         aria-expanded={open}
         className="w-full px-5 py-4 text-left transition-colors hover:bg-card-raised/40 active:bg-card-raised/60"
       >
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-[15px] font-semibold text-ink">{label}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <span className="text-[0.9375rem] font-semibold text-ink">{label}</span>
           <span className="tabular-nums text-xs text-ink-dim">
             {meals.length} {meals.length === 1 ? 'meal' : 'meals'}
           </span>

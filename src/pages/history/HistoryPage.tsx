@@ -29,7 +29,7 @@ function EmptyState() {
       </div>
       <Link
         to="/"
-        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
+        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[0.9375rem] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
       >
         Log a meal
       </Link>

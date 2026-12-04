@@ -24,7 +24,7 @@ function StatTile({ value, label }: { value: string; label: string }) {
       <p className="tabular-nums text-lg font-semibold leading-none text-ink">
         {value}
       </p>
-      <p className="mt-1.5 text-[11px] leading-tight text-ink-dim">{label}</p>
+      <p className="mt-1.5 text-[0.6875rem] leading-tight text-ink-dim">{label}</p>
     </div>
   )
 }
@@ -50,7 +50,7 @@ function EmptyState() {
       </div>
       <Link
         to="/"
-        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
+        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[0.9375rem] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
       >
         Log a meal
       </Link>
@@ -81,10 +81,10 @@ export function InsightsPage() {
       ) : (
         <>
           {/* FREE — last 7 days */}
-          <Card>
+          <Card className="@container">
             <SectionTitle>Last 7 days</SectionTitle>
             <WeekBars days={week} goalKcal={goals.calories} />
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 grid grid-cols-1 gap-2 @min-[16rem]:grid-cols-3">
               <StatTile
                 value={
                   stats.avgKcal !== null

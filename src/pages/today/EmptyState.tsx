@@ -9,7 +9,7 @@ export function EmptyState() {
         <UtensilsCrossed size={28} className="text-ink-dim" aria-hidden />
       </div>
       <div className="space-y-1.5">
-        <p className="text-[15px] font-semibold text-ink">
+        <p className="text-[0.9375rem] font-semibold text-ink">
           Nothing logged yet today
         </p>
         <p className="text-sm leading-relaxed text-ink-dim">

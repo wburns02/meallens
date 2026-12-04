@@ -56,18 +56,18 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <p className="tabular-nums text-xs font-medium text-ink-dim">
               {formatTime(meal.timestamp)}
             </p>
-            <p className="tabular-nums shrink-0 text-[15px] font-bold text-accent-text">
+            <p className="tabular-nums shrink-0 text-[0.9375rem] font-bold text-accent-text">
               {Math.round(totals.calories).toLocaleString()} kcal
             </p>
           </div>
-          <p className="mt-0.5 truncate text-sm font-medium text-ink">
+          <p className="mt-0.5 break-words text-sm font-medium text-ink">
             {names || 'Meal'}
           </p>
-          <div className="tabular-nums mt-1.5 flex items-center gap-3 text-xs text-ink-dim">
+          <div className="tabular-nums mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-dim">
             <span>P {Math.round(totals.protein)}g</span>
             <span>C {Math.round(totals.carbs)}g</span>
             <span>F {Math.round(totals.fat)}g</span>
@@ -78,7 +78,7 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
           type="button"
           onClick={handleDelete}
           aria-label={armed ? 'Confirm delete meal' : 'Delete meal'}
-          className={`-m-1 flex shrink-0 items-center gap-1 self-center rounded-lg p-2 transition-colors ${
+          className={`-my-1 flex shrink-0 items-center gap-1 self-center rounded-lg p-2 transition-colors ${
             armed
               ? 'bg-protein/15 text-protein'
               : 'text-ink-dim/60 hover:bg-card-raised hover:text-ink-dim active:bg-card-raised'

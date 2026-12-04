@@ -31,7 +31,7 @@ function TabBar() {
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium transition-colors ${
+                `flex min-w-0 flex-col items-center gap-1 pt-2.5 pb-2 text-[0.6875rem] font-medium transition-colors ${
                   isActive ? 'text-accent-text' : 'text-ink-dim hover:text-ink'
                 }`
               }
@@ -39,7 +39,7 @@ function TabBar() {
               {({ isActive }) => (
                 <>
                   <Icon size={22} strokeWidth={isActive ? 2.25 : 1.75} />
-                  <span>{label}</span>
+                  <span className="min-w-0 break-words text-center">{label}</span>
                   <span
                     className={`h-1 w-1 rounded-full ${
                       isActive ? 'bg-accent' : 'bg-transparent'

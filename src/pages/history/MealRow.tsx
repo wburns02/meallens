@@ -13,7 +13,7 @@ export function MealRow({ meal }: { meal: Meal }) {
   const names = meal.items.map((i) => i.name).join(', ')
 
   return (
-    <li className="flex items-center gap-3 py-3">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
       {meal.photoDataUrl ? (
         <img
           src={meal.photoDataUrl}
@@ -29,8 +29,8 @@ export function MealRow({ meal }: { meal: Meal }) {
         </span>
       )}
 
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm leading-snug text-ink">
+      <div className="min-w-[5rem] flex-1">
+        <p className="break-words text-sm leading-snug text-ink">
           {names || 'Meal'}
         </p>
         <p className="tabular-nums mt-0.5 text-xs text-ink-dim">
@@ -38,7 +38,7 @@ export function MealRow({ meal }: { meal: Meal }) {
         </p>
       </div>
 
-      <p className="shrink-0 text-right">
+      <p className="ml-auto shrink-0 text-right">
         <span className="tabular-nums text-sm font-semibold text-ink">
           {Math.round(totals.calories)}
         </span>{' '}

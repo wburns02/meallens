@@ -62,7 +62,7 @@ export function AppearanceCard() {
                 aria-checked={checked}
                 tabIndex={checked ? 0 : -1}
                 onClick={() => select(index)}
-                className={`flex min-h-11 flex-1 items-center justify-center rounded-lg text-[15px] transition-colors ${
+                className={`flex min-h-11 flex-1 items-center justify-center rounded-lg text-[0.9375rem] transition-colors ${
                   checked
                     ? 'bg-accent font-semibold text-accent-ink'
                     : 'text-ink-dim hover:text-ink'

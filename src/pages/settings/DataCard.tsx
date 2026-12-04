@@ -8,7 +8,7 @@ import { SettingsSection } from './SettingsSection'
 const isPremium = () => localStorage.getItem('meallens.premium') === 'true'
 
 const ROW_BUTTON_CLASSES =
-  'flex min-h-[52px] w-full items-center gap-3 px-5 text-left transition-colors hover:bg-card-raised/50 active:bg-card-raised'
+  'flex min-h-[3.25rem] w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 text-left transition-colors hover:bg-card-raised/50 active:bg-card-raised'
 
 export function DataCard() {
   const { logs, clearAll } = useStore()
@@ -72,12 +72,12 @@ export function DataCard() {
     <SettingsSection label="Data">
       <button type="button" onClick={handleExport} className={ROW_BUTTON_CLASSES}>
         <Download size={18} className="shrink-0 text-ink-dim" />
-        <span className="flex-1 text-[15px] font-medium text-ink">
+        <span className="flex-1 text-[0.9375rem] font-medium text-ink">
           Export data
         </span>
         {!premium && (
           <>
-            <span className="rounded-full bg-carbs/15 px-2 py-0.5 text-[11px] font-semibold text-carbs">
+            <span className="rounded-full bg-carbs/15 px-2 py-0.5 text-[0.6875rem] font-semibold text-carbs">
               Premium
             </span>
             <ChevronRight size={16} className="shrink-0 text-ink-dim" />
@@ -98,7 +98,7 @@ export function DataCard() {
             <Trash2 size={18} className="shrink-0 text-protein" />
           )}
           <span
-            className={`flex-1 text-[15px] font-medium ${
+            className={`flex-1 text-[0.9375rem] font-medium ${
               cleared ? 'text-fat' : 'text-protein'
             }`}
           >

@@ -21,7 +21,7 @@ export function CalorieHero({ totals, goals }: CalorieHeroProps) {
 
   return (
     <Card className="p-6">
-      <div className="flex items-baseline justify-between">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-xs font-medium uppercase tracking-widest text-ink-dim">
           Consumed
         </p>
@@ -34,7 +34,10 @@ export function CalorieHero({ totals, goals }: CalorieHeroProps) {
         </p>
       </div>
 
-      <p className="tabular-nums mt-2 text-[64px] font-bold leading-none tracking-tight text-ink">
+      <p
+        data-testid="calorie-hero"
+        className="tabular-nums mt-2 text-[clamp(2.75rem,13vw,4rem)] font-bold leading-none tracking-tight text-ink"
+      >
         {consumed.toLocaleString()}
       </p>
       <p className="tabular-nums mt-1.5 text-sm text-ink-dim">
@@ -52,7 +55,7 @@ export function CalorieHero({ totals, goals }: CalorieHeroProps) {
 
       <div className="mt-6 grid grid-cols-3 gap-2">
         {MACROS.map((m) => (
-          <div key={m.key} className="flex flex-col items-center gap-2">
+          <div key={m.key} className="flex min-w-0 flex-col items-center gap-2">
             <Ring
               value={totals[m.key]}
               max={goals[m.key]}
@@ -61,8 +64,13 @@ export function CalorieHero({ totals, goals }: CalorieHeroProps) {
               strokeWidth={7}
               label={`${Math.round(totals[m.key])}`}
               sublabel={`/ ${goals[m.key]}g`}
+              ariaLabel={`${m.label} ${Math.round(totals[m.key])} of ${goals[m.key]} grams`}
             />
-            <span className={`text-xs font-medium ${m.text}`}>{m.label}</span>
+            <span
+              className={`min-w-0 break-words text-center text-xs font-medium ${m.text}`}
+            >
+              {m.label}
+            </span>
           </div>
         ))}
       </div>

@@ -78,12 +78,12 @@ export function PaywallPage() {
             MealLens
           </span>
         </div>
-        <h1 className="text-[28px] font-bold leading-tight text-ink">
+        <h1 className="text-[1.75rem] font-bold leading-tight text-ink">
           Free forever.
           <br />
           Premium goes deeper.
         </h1>
-        <p className="max-w-[34ch] text-[15px] leading-relaxed text-ink-dim">
+        <p className="max-w-[34ch] text-[0.9375rem] leading-relaxed text-ink-dim">
           Logging is unlimited and free. Analysis tries on-device Apple
           Intelligence first, then a local 3090 vision model on your
           Tailscale network. You confirm every item. Premium funds

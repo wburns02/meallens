@@ -23,7 +23,7 @@ export function MealPatterns({ data }: MealPatternsProps) {
           </span>
         </div>
       ))}
-      <p className="text-[11px] text-ink-dim/80">
+      <p className="text-[0.6875rem] text-ink-dim/80">
         Average kcal per logged day, last 30 days
       </p>
     </div>

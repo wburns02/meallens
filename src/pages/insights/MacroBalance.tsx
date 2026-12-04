@@ -58,7 +58,7 @@ export function MacroBalance({ data, goals }: MacroBalanceProps) {
               />
             ))}
           </div>
-          <div className="mt-2.5 flex justify-between">
+          <div className="mt-2.5 flex flex-wrap justify-between gap-x-3 gap-y-2">
             {rows.map((r) => (
               <span key={r.key} className="flex items-center gap-1.5 text-xs">
                 <span
@@ -95,7 +95,7 @@ export function MacroBalance({ data, goals }: MacroBalanceProps) {
           </div>
         ))}
       </div>
-      <p className="-mt-2 text-center text-[11px] text-ink-dim/80">
+      <p className="-mt-2 text-center text-[0.6875rem] text-ink-dim/80">
         Average per logged day, last 30 days
       </p>
     </div>

@@ -20,7 +20,7 @@ export function SettingsSection({
 }: SettingsSectionProps) {
   return (
     <section>
-      <div className="mb-2 flex min-h-4 items-baseline justify-between px-1">
+      <div className="mb-2 flex min-h-4 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1">
         <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-dim">
           {label}
         </h2>
@@ -41,7 +41,7 @@ interface SettingsRowProps {
 /** A generous static row inside a SettingsSection. */
 export function SettingsRow({ children, className = '' }: SettingsRowProps) {
   return (
-    <div className={`flex min-h-[52px] items-center gap-3 px-5 ${className}`}>
+    <div className={`flex min-h-[3.25rem] flex-wrap items-center gap-x-3 gap-y-1 px-5 ${className}`}>
       {children}
     </div>
   )

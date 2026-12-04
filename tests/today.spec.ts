@@ -2,13 +2,17 @@ import { expect, makeJpeg, test } from './helpers'
 
 /** The big "consumed" number on the Today hero. */
 const hero = (page: import('@playwright/test').Page) =>
-  page.locator('p[class*="text-[64px]"]')
+  page.getByTestId('calorie-hero')
 
 test.describe('today', () => {
   test('shows the empty state when unseeded', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     await expect(page.getByText('Nothing logged yet today')).toBeVisible()
     await expect(hero(page)).toHaveText('0')
+    // Macro rings expose one named image each (default protein goal is 140 g).
+    await expect(
+      page.getByRole('img', { name: 'Protein 0 of 140 grams' }),
+    ).toBeVisible()
   })
 
   test('full flow: analyze photo, edit kcal, log, then delete', async ({ page }) => {

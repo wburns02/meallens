@@ -116,6 +116,22 @@
   color-scheme: light;
 }
 
+/*
+ * Scalable type. Every rem in the app is relative to the root size. WKWebView
+ * honours the iOS text size setting through `font: -apple-system-body`, so the
+ * root (and every rem with it) follows Dynamic Type. Chromium ignores the
+ * @supports block and stays at 100%.
+ */
+html {
+  font-size: 100%;
+}
+
+@supports (font: -apple-system-body) {
+  html {
+    font: -apple-system-body;
+  }
+}
+
 html {
   background-color: var(--bg);
 }

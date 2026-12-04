@@ -17,7 +17,7 @@ export function AnalysisCard() {
             aria-hidden
             className="h-2.5 w-2.5 shrink-0 rounded-full bg-fat shadow-[0_0_8px_rgba(123,168,143,0.55)]"
           />
-          <span className="text-[15px] font-medium text-ink">
+          <span className="text-[0.9375rem] font-medium text-ink">
             {analyzerSourceLabel(analyzer.id)} first
           </span>
         </div>
@@ -29,8 +29,8 @@ export function AnalysisCard() {
         </p>
       </div>
       <SettingsRow>
-        <span className="flex-1 text-[15px] text-ink">Tries</span>
-        <span className="font-mono text-[13px] text-ink-dim">
+        <span className="flex-1 text-[0.9375rem] text-ink">Tries</span>
+        <span className="min-w-0 break-words font-mono text-[0.8125rem] text-ink-dim">
           {chain.join(' → ')}
         </span>
       </SettingsRow>

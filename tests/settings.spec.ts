@@ -37,7 +37,7 @@ test.describe('settings', () => {
 
     // Client-side hop to Today (no reload, no seed): hero is back to 0.
     await page.locator('nav').getByRole('link', { name: 'Today' }).click()
-    await expect(page.locator('p[class*="text-[64px]"]')).toHaveText('0')
+    await expect(page.getByTestId('calorie-hero')).toHaveText('0')
     await expect(page.getByText('Nothing logged yet today')).toBeVisible()
   })
 })

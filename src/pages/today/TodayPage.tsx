@@ -45,7 +45,7 @@ export function TodayPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-text [font-variant-caps:small-caps]">
           MealLens
         </h1>

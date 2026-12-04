@@ -125,7 +125,7 @@ export function GoalsCard() {
     >
       {FIELDS.map((field) => (
         <SettingsRow key={field.key} className="py-2">
-          <span className="flex-1 text-[15px] font-medium text-ink">
+          <span className="flex-1 text-[0.9375rem] font-medium text-ink">
             {field.label}
           </span>
           <div className="flex items-center gap-1.5">
@@ -135,8 +135,8 @@ export function GoalsCard() {
               disabled={goals[field.key] <= field.min}
               onPress={() => adjust(field, -1)}
             />
-            <span className="w-[76px] text-center tabular-nums">
-              <span className={`text-[17px] font-semibold ${field.valueClass}`}>
+            <span className="min-w-[4.75rem] whitespace-nowrap text-center tabular-nums">
+              <span className={`text-[1.0625rem] font-semibold ${field.valueClass}`}>
                 {goals[field.key]}
               </span>
               <span className="ml-1 text-xs text-ink-dim">{field.unit}</span>

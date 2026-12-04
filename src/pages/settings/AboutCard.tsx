@@ -7,9 +7,9 @@ export function AboutCard() {
   return (
     <SettingsSection label="About">
       <div className="px-5 py-4">
-        <div className="flex items-baseline justify-between">
-          <span className="text-[15px] font-medium text-ink">MealLens</span>
-          <span className="text-[13px] text-ink-dim tabular-nums">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <span className="text-[0.9375rem] font-medium text-ink">MealLens</span>
+          <span className="text-[0.8125rem] text-ink-dim tabular-nums">
             {APP_VERSION}
           </span>
         </div>
@@ -19,10 +19,10 @@ export function AboutCard() {
       </div>
       <button
         type="button"
-        className="flex min-h-[52px] w-full cursor-default items-center gap-3 px-5 text-left"
+        className="flex min-h-[3.25rem] w-full cursor-default items-center gap-3 px-5 text-left"
       >
         <Star size={18} className="shrink-0 text-accent-text/50" />
-        <span className="flex-1 text-[15px] font-medium text-accent-text/50">
+        <span className="flex-1 text-[0.9375rem] font-medium text-accent-text/50">
           Rate MealLens
         </span>
       </button>

@@ -336,7 +336,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
                         className="tabular-nums w-16 shrink-0 rounded-lg border border-transparent bg-bg/50 px-2 py-1.5 text-right text-sm font-medium text-ink placeholder:text-ink-dim/50 transition-colors focus:border-accent/60 focus:outline-none"
                         aria-label="Calories"
                       />
-                      <span className="shrink-0 text-[11px] text-ink-dim">kcal</span>
+                      <span className="shrink-0 text-[0.6875rem] text-ink-dim">kcal</span>
                       <button
                         type="button"
                         onClick={() => removeDraft(d.id)}
