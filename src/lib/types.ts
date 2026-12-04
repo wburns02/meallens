@@ -8,6 +8,8 @@ export interface FoodItem {
   fat: number
   /** 0..1 — how confident the analyzer is in this item */
   confidence: number
+  /** Portion multiplier the user chose, 1 when unchanged. Optional so old data loads. */
+  portion?: number
 }
 
 export interface Meal {
@@ -17,6 +19,8 @@ export interface Meal {
   photoDataUrl?: string
   items: FoodItem[]
   note?: string
+  /** true when the user left the sheet without confirming ("check me"). Counted in totals. */
+  provisional?: boolean
 }
 
 export interface DayLog {

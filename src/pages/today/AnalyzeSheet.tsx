@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react'
-import { Loader2, Plus, TriangleAlert, X } from 'lucide-react'
-import { Button } from '../../components/ui/Button'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
-  AnalyzerUnavailableError,
-  analyzerSourceLabel,
-  getAnalyzer,
-} from '../../lib/analyzer'
+  CircleCheck,
+  CircleQuestionMark,
+  Loader2,
+  Plus,
+  TriangleAlert,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { Button } from '../../components/ui/Button'
+import { getAnalyzer } from '../../lib/analyzer'
+import {
+  confidenceLabel,
+  PORTION_STEPS,
+  scaleItem,
+} from '../../lib/portion'
 import type { FoodItem, Meal } from '../../lib/types'
 
 interface AnalyzeSheetProps {
@@ -22,11 +31,75 @@ interface DraftItem {
   emoji?: string
   /** Raw text so the kcal field can be cleared while typing. */
   caloriesText: string
+  /** Macros shown and logged: the analyzer values scaled by the portion. */
   protein: number
   carbs: number
   fat: number
+  /** Analyzer values at 1x. Never rewritten after analysis, so steps never compound. */
+  baseCalories: number
+  baseProtein: number
+  baseCarbs: number
+  baseFat: number
+  /** Selected portion step. null for manual items and once the kcal field is typed over. */
+  portion: number | null
   confidence: number
   manual: boolean
+}
+
+/** Labels for PORTION_STEPS; the values themselves come from the helper. */
+const PORTION_LABELS: Record<number, string> = {
+  0.5: '½',
+  0.75: '¾',
+  1: '1×',
+  1.25: '1¼',
+  1.5: '1½',
+  2: '2×',
+}
+
+type ConfidenceText = ReturnType<typeof confidenceLabel>
+
+const CONFIDENCE_ICON: Record<ConfidenceText, LucideIcon> = {
+  'Looks right': CircleCheck,
+  'Worth a check': TriangleAlert,
+  'Best guess': CircleQuestionMark,
+}
+
+/** Plain-language source for the detected-items heading. No hardware names in this sheet. */
+function sourceNote(modelId: string): string | null {
+  switch (modelId) {
+    case 'apple-fm-v1':
+    case 'apple-mac-v1':
+      return 'On device'
+    case 'cloud-v1':
+    case 'local-vl-v1':
+      return 'Cloud'
+    case 'mock-v1':
+      return 'Demo model'
+    default:
+      return null
+  }
+}
+
+/**
+ * Success haptic from src/lib/haptics.ts (added by spec S3). The glob resolves
+ * the module only if that file exists, so this sheet builds without it and
+ * the haptic is a silent no-op until it does.
+ */
+const hapticModules = import.meta.glob<{ hapticSuccess?: () => unknown }>(
+  '../../lib/haptics.ts',
+)
+
+function playSuccessHaptic(): void {
+  const load = Object.values(hapticModules)[0]
+  if (!load) return
+  void (async () => {
+    try {
+      const mod = await load()
+      await mod.hapticSuccess?.()
+    } catch {
+      // Haptics are polish. Never let them block or break logging.
+    }
+  })()
 }
 
 function draftCalories(d: DraftItem): number {
@@ -43,8 +116,34 @@ function toDraft(item: FoodItem): DraftItem {
     protein: item.protein,
     carbs: item.carbs,
     fat: item.fat,
+    baseCalories: item.calories,
+    baseProtein: item.protein,
+    baseCarbs: item.carbs,
+    baseFat: item.fat,
+    portion: 1,
     confidence: item.confidence,
     manual: false,
+  }
+}
+
+/** Apply a portion step to a draft, always recomputed from the 1x base values. */
+function applyPortion(d: DraftItem, step: number): DraftItem {
+  const scaled = scaleItem(
+    {
+      calories: d.baseCalories,
+      protein: d.baseProtein,
+      carbs: d.baseCarbs,
+      fat: d.baseFat,
+    },
+    step,
+  )
+  return {
+    ...d,
+    portion: step,
+    caloriesText: String(scaled.calories),
+    protein: scaled.protein,
+    carbs: scaled.carbs,
+    fat: scaled.fat,
   }
 }
 
@@ -108,19 +207,40 @@ async function fileToAnalyzeBlob(file: File): Promise<Blob> {
   }
 }
 
+const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Keep Tab / Shift+Tab cycling inside the dialog. */
+function trapTab(e: KeyboardEvent<HTMLDivElement>) {
+  const nodes = Array.from(e.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE))
+  if (nodes.length === 0) return
+  const first = nodes[0]
+  const last = nodes[nodes.length - 1]
+  const active = document.activeElement
+  if (e.shiftKey && (active === first || active === e.currentTarget)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && active === last) {
+    e.preventDefault()
+    first.focus()
+  }
+}
+
 const KEYFRAMES = `
 @keyframes ml-fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes ml-slide-up { from { transform: translateY(32px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
 @keyframes ml-scan { 0% { top: -18% } 100% { top: 108% } }
+.ml-scan-bar { animation: ml-scan 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ml-scan-bar { animation: none; display: none; } }
 `
 
 export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   const [phase, setPhase] = useState<Phase>('analyzing')
-  const [errorMsg, setErrorMsg] = useState('')
   const [drafts, setDrafts] = useState<DraftItem[]>([])
   const [attempt, setAttempt] = useState(0)
   const [logging, setLogging] = useState(false)
   const [usedModelId, setUsedModelId] = useState<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
 
   // StrictMode-safe preview URL: created in an effect so the simulated
   // remount revokes its own URL and mints a fresh one.
@@ -140,6 +260,16 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     }
   }, [])
 
+  // Focus: remember the trigger, move focus into the dialog, and return it on close.
+  useEffect(() => {
+    const trigger =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+    dialogRef.current?.focus()
+    return () => {
+      if (trigger?.isConnected) trigger.focus()
+    }
+  }, [])
+
   useEffect(() => {
     let cancelled = false
     setPhase('analyzing')
@@ -151,13 +281,8 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         setDrafts(result.items.map(toDraft))
         setPhase('ready')
       })
-      .catch((err: unknown) => {
+      .catch(() => {
         if (cancelled) return
-        setErrorMsg(
-          err instanceof AnalyzerUnavailableError
-            ? 'No analyzer answered. On-device Apple Intelligence is only on iOS 27+, and the Tailscale 3090 hop did not respond.'
-            : 'Something went wrong while analyzing the photo.',
-        )
         setPhase('error')
       })
     return () => {
@@ -167,6 +292,10 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
 
   const updateDraft = (id: string, patch: Partial<DraftItem>) => {
     setDrafts((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)))
+  }
+
+  const choosePortion = (id: string, step: number) => {
+    setDrafts((prev) => prev.map((d) => (d.id === id ? applyPortion(d, step) : d)))
   }
 
   const removeDraft = (id: string) => {
@@ -183,10 +312,33 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         protein: 0,
         carbs: 0,
         fat: 0,
+        baseCalories: 0,
+        baseProtein: 0,
+        baseCarbs: 0,
+        baseFat: 0,
+        portion: null,
         confidence: 1,
         manual: true,
       },
     ])
+  }
+
+  const enterByHand = () => {
+    addBlankDraft()
+    setPhase('ready')
+  }
+
+  const closeSheet = () => {
+    if (!logging) onDiscard()
+  }
+
+  const onDialogKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closeSheet()
+      return
+    }
+    if (e.key === 'Tab') trapTab(e)
   }
 
   const keptDrafts = drafts.filter(
@@ -202,7 +354,8 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     { calories: 0, protein: 0, carbs: 0, fat: 0 },
   )
 
-  const handleLog = async () => {
+  /** Log the meal. `provisional` = "save for later": logged now, flagged to check. */
+  const handleSave = async (provisional: boolean) => {
     if (phase !== 'ready' || keptDrafts.length === 0 || logging) return
     setLogging(true)
     let photoDataUrl: string | undefined
@@ -220,14 +373,19 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       carbs: d.carbs,
       fat: d.fat,
       confidence: d.confidence,
+      ...(d.portion !== null ? { portion: d.portion } : {}),
     }))
+    if (!provisional) playSuccessHaptic()
     onLog({
       id: crypto.randomUUID(),
       timestamp: Date.now(),
       ...(photoDataUrl ? { photoDataUrl } : {}),
+      ...(provisional ? { provisional: true } : {}),
       items,
     })
   }
+
+  const sourceText = usedModelId ? sourceNote(usedModelId) : null
 
   return (
     <div className="fixed inset-0 z-50">
@@ -235,13 +393,17 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
         style={{ animation: 'ml-fade-in 200ms ease-out both' }}
+        onClick={closeSheet}
         aria-hidden
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Analyze meal photo"
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full max-w-[480px] flex-col rounded-t-3xl border-t border-line bg-card shadow-[var(--shadow-sheet)]"
+        tabIndex={-1}
+        onKeyDown={onDialogKeyDown}
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full max-w-[480px] flex-col rounded-t-3xl border-t border-line bg-card shadow-[var(--shadow-sheet)] focus:outline-none"
         style={{ animation: 'ml-slide-up 280ms cubic-bezier(0.32, 0.72, 0.36, 1) both' }}
       >
         <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-line" aria-hidden />
@@ -258,45 +420,67 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
             ) : (
               <div className="h-full w-full bg-black" aria-hidden />
             )}
+            <button
+              type="button"
+              onClick={closeSheet}
+              disabled={logging}
+              aria-label="Close"
+              className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-bg/70 text-ink backdrop-blur-sm transition-colors hover:bg-bg disabled:opacity-40"
+            >
+              <X size={18} aria-hidden />
+            </button>
             {phase === 'analyzing' ? (
               <div className="absolute inset-0 bg-bg/35">
                 <div
-                  className="absolute inset-x-0 h-16 bg-gradient-to-b from-transparent via-accent/45 to-transparent"
-                  style={{ animation: 'ml-scan 1.4s ease-in-out infinite' }}
+                  className="ml-scan-bar absolute inset-x-0 h-16 bg-gradient-to-b from-transparent via-accent/45 to-transparent"
                 />
               </div>
             ) : null}
           </div>
 
           {phase === 'analyzing' ? (
-            <div className="flex items-center justify-center gap-2 py-4 text-sm text-ink-dim">
-              <Loader2 size={16} className="animate-spin text-accent-text" />
-              <span>Analyzing…</span>
+            <div
+              aria-live="polite"
+              className="flex items-center justify-center gap-2 py-4 text-sm text-ink-dim"
+            >
+              <Loader2
+                size={16}
+                aria-hidden
+                className="animate-spin text-accent-text motion-reduce:animate-none"
+              />
+              <span>Looking at your plate</span>
             </div>
           ) : null}
 
           {phase === 'error' ? (
             <div className="space-y-4 rounded-2xl border border-protein/30 bg-protein/10 p-5 text-center">
-              <TriangleAlert size={22} className="mx-auto text-protein" />
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-ink">Analysis failed</p>
-                <p className="text-sm text-ink-dim">{errorMsg}</p>
+              <TriangleAlert size={22} className="mx-auto text-protein" aria-hidden />
+              <p className="text-sm text-ink">
+                We could not read this photo. You can try again or enter the meal by hand.
+              </p>
+              <div className="flex gap-3">
+                <Button
+                  className="min-h-11 flex-1"
+                  onClick={() => setAttempt((n) => n + 1)}
+                >
+                  Try again
+                </Button>
+                <Button
+                  variant="secondary"
+                  className="min-h-11 flex-1"
+                  onClick={enterByHand}
+                >
+                  Enter by hand
+                </Button>
               </div>
-              <Button
-                variant="secondary"
-                full
-                onClick={() => setAttempt((n) => n + 1)}
-              >
-                Try again
-              </Button>
             </div>
           ) : null}
 
           {phase === 'ready' ? (
             <div className="space-y-2.5">
               <p className="text-xs font-medium uppercase tracking-widest text-ink-dim">
-                Detected items
-                {usedModelId ? ` · ${analyzerSourceLabel(usedModelId)}` : ''}
+                {usedModelId ? 'Detected items' : 'Your items'}
+                {sourceText ? ` · ${sourceText}` : ''}
               </p>
               {drafts.length === 0 ? (
                 <p className="py-2 text-sm text-ink-dim">
@@ -304,67 +488,101 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
                 </p>
               ) : null}
               <ul className="space-y-2.5">
-                {drafts.map((d) => (
-                  <li
-                    key={d.id}
-                    className="rounded-xl border border-line bg-card-raised p-3"
-                  >
-                    <div className="flex items-center gap-2">
-                      {d.emoji ? (
-                        <span className="shrink-0 text-lg" aria-hidden>
-                          {d.emoji}
-                        </span>
-                      ) : null}
-                      <input
-                        type="text"
-                        value={d.name}
-                        placeholder="Item name"
-                        autoFocus={d.manual && d.name === ''}
-                        onChange={(e) => updateDraft(d.id, { name: e.target.value })}
-                        className="min-w-0 flex-1 rounded-lg border border-transparent bg-bg/50 px-2.5 py-1.5 text-sm font-medium text-ink placeholder:text-ink-dim/50 transition-colors focus:border-accent/60 focus:outline-none"
-                        aria-label="Item name"
-                      />
-                      <input
-                        type="number"
-                        min={0}
-                        inputMode="numeric"
-                        value={d.caloriesText}
-                        placeholder="0"
-                        onChange={(e) =>
-                          updateDraft(d.id, { caloriesText: e.target.value })
-                        }
-                        className="tabular-nums w-16 shrink-0 rounded-lg border border-transparent bg-bg/50 px-2 py-1.5 text-right text-sm font-medium text-ink placeholder:text-ink-dim/50 transition-colors focus:border-accent/60 focus:outline-none"
-                        aria-label="Calories"
-                      />
-                      <span className="shrink-0 text-[0.6875rem] text-ink-dim">kcal</span>
-                      <button
-                        type="button"
-                        onClick={() => removeDraft(d.id)}
-                        aria-label={`Remove ${d.name || 'item'}`}
-                        className="-mr-1 shrink-0 rounded-lg p-1.5 text-ink-dim/60 transition-colors hover:bg-card hover:text-ink active:bg-card"
-                      >
-                        <X size={15} />
-                      </button>
-                    </div>
-                    <div className="tabular-nums mt-2 flex items-center gap-3 pl-1 text-xs">
-                      <span className="text-protein">P {Math.round(d.protein)}g</span>
-                      <span className="text-carbs">C {Math.round(d.carbs)}g</span>
-                      <span className="text-fat">F {Math.round(d.fat)}g</span>
+                {drafts.map((d) => {
+                  const label = confidenceLabel(d.confidence)
+                  const ConfIcon = CONFIDENCE_ICON[label]
+                  return (
+                    <li
+                      key={d.id}
+                      className="rounded-xl border border-line bg-card-raised p-3"
+                    >
+                      <div className="flex items-center gap-2">
+                        {d.emoji ? (
+                          <span className="shrink-0 text-lg" aria-hidden>
+                            {d.emoji}
+                          </span>
+                        ) : null}
+                        <input
+                          type="text"
+                          value={d.name}
+                          placeholder="Item name"
+                          autoFocus={d.manual && d.name === ''}
+                          onChange={(e) => updateDraft(d.id, { name: e.target.value })}
+                          className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-bg/50 px-2.5 py-1.5 text-sm font-medium text-ink placeholder:text-ink-dim/50 transition-colors focus:border-accent/60 focus:outline-none"
+                          aria-label="Item name"
+                        />
+                        <input
+                          type="number"
+                          min={0}
+                          inputMode="numeric"
+                          value={d.caloriesText}
+                          placeholder="0"
+                          onChange={(e) =>
+                            // Typing over the kcal clears the portion step until one is pressed.
+                            updateDraft(d.id, { caloriesText: e.target.value, portion: null })
+                          }
+                          className="tabular-nums min-h-11 w-16 shrink-0 rounded-lg border border-transparent bg-bg/50 px-2 py-1.5 text-right text-sm font-medium text-ink placeholder:text-ink-dim/50 transition-colors focus:border-accent/60 focus:outline-none"
+                          aria-label="Calories"
+                        />
+                        <span className="shrink-0 text-[0.6875rem] text-ink-dim">kcal</span>
+                        <button
+                          type="button"
+                          onClick={() => removeDraft(d.id)}
+                          aria-label={`Remove ${d.name || 'item'}`}
+                          className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-ink-dim/60 transition-colors hover:bg-card hover:text-ink active:bg-card"
+                        >
+                          <X size={15} aria-hidden />
+                        </button>
+                      </div>
+
                       {!d.manual ? (
-                        <span className="ml-auto text-ink-dim/60">
-                          {Math.round(d.confidence * 100)}% sure
-                        </span>
+                        <div
+                          role="group"
+                          aria-label={`Portion for ${d.name.trim() || 'item'}`}
+                          className="mt-2 flex gap-1 rounded-xl bg-bg/50 p-1"
+                        >
+                          {PORTION_STEPS.map((step) => {
+                            const selected = d.portion === step
+                            return (
+                              <button
+                                key={step}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => choosePortion(d.id, step)}
+                                className={`tabular-nums min-h-11 min-w-11 flex-1 rounded-lg text-sm font-semibold transition-colors ${
+                                  selected
+                                    ? 'bg-accent text-accent-ink'
+                                    : 'text-ink-dim hover:text-ink active:bg-card'
+                                }`}
+                              >
+                                {PORTION_LABELS[step] ?? String(step)}
+                              </button>
+                            )
+                          })}
+                        </div>
                       ) : null}
-                    </div>
-                  </li>
-                ))}
+
+                      <div className="tabular-nums mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 pl-1 text-xs">
+                        <span className="text-protein">P {Math.round(d.protein)}g</span>
+                        <span className="text-carbs">C {Math.round(d.carbs)}g</span>
+                        <span className="text-fat">F {Math.round(d.fat)}g</span>
+                        {!d.manual ? (
+                          <span className="ml-auto inline-flex items-center gap-1 text-ink-dim">
+                            <ConfIcon size={13} aria-hidden />
+                            {label}
+                          </span>
+                        ) : null}
+                      </div>
+                    </li>
+                  )
+                })}
               </ul>
               <button
                 type="button"
                 onClick={addBlankDraft}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-2.5 text-sm font-medium text-ink-dim transition-colors hover:border-ink-dim/40 hover:text-ink active:bg-card-raised"
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-line py-2.5 text-sm font-medium text-ink-dim transition-colors hover:border-ink-dim/40 hover:text-ink active:bg-card-raised"
               >
-                <Plus size={15} />
+                <Plus size={15} aria-hidden />
                 Add item
               </button>
             </div>
@@ -383,7 +601,10 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
                   P {Math.round(totals.protein)} · C {Math.round(totals.carbs)} · F{' '}
                   {Math.round(totals.fat)}
                 </span>
-                <span className="tabular-nums text-lg font-bold text-accent-text">
+                <span
+                  data-testid="sheet-total"
+                  className="tabular-nums text-lg font-bold text-accent-text"
+                >
                   {totals.calories.toLocaleString()} kcal
                 </span>
               </div>
@@ -392,20 +613,20 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
           <div className="flex gap-3">
             <Button
               variant="secondary"
-              className="flex-1"
-              onClick={onDiscard}
+              className="min-h-11 flex-1"
+              onClick={closeSheet}
               disabled={logging}
             >
               Discard
             </Button>
             <Button
-              className="flex-[1.6]"
-              onClick={() => void handleLog()}
+              className="min-h-11 flex-[1.6]"
+              onClick={() => void handleSave(false)}
               disabled={phase !== 'ready' || keptDrafts.length === 0 || logging}
             >
               {logging ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
                   Logging…
                 </>
               ) : (
@@ -413,6 +634,16 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
               )}
             </Button>
           </div>
+          {phase === 'ready' ? (
+            <button
+              type="button"
+              onClick={() => void handleSave(true)}
+              disabled={keptDrafts.length === 0 || logging}
+              className="mt-1 flex min-h-11 w-full items-center justify-center rounded-xl text-sm font-medium text-ink-dim underline-offset-4 transition-colors hover:text-ink hover:underline disabled:pointer-events-none disabled:opacity-40"
+            >
+              Save for later
+            </button>
+          ) : null}
         </div>
       </div>
     </div>
