@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { getAnalyzer } from '../../lib/analyzer'
+import { hapticSuccess } from '../../lib/haptics'
 import {
   confidenceLabel,
   PORTION_STEPS,
@@ -78,28 +79,6 @@ function sourceNote(modelId: string): string | null {
     default:
       return null
   }
-}
-
-/**
- * Success haptic from src/lib/haptics.ts (added by spec S3). The glob resolves
- * the module only if that file exists, so this sheet builds without it and
- * the haptic is a silent no-op until it does.
- */
-const hapticModules = import.meta.glob<{ hapticSuccess?: () => unknown }>(
-  '../../lib/haptics.ts',
-)
-
-function playSuccessHaptic(): void {
-  const load = Object.values(hapticModules)[0]
-  if (!load) return
-  void (async () => {
-    try {
-      const mod = await load()
-      await mod.hapticSuccess?.()
-    } catch {
-      // Haptics are polish. Never let them block or break logging.
-    }
-  })()
 }
 
 function draftCalories(d: DraftItem): number {
@@ -375,7 +354,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       confidence: d.confidence,
       ...(d.portion !== null ? { portion: d.portion } : {}),
     }))
-    if (!provisional) playSuccessHaptic()
+    if (!provisional) hapticSuccess()
     onLog({
       id: crypto.randomUUID(),
       timestamp: Date.now(),
