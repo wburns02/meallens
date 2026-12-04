@@ -39,18 +39,13 @@ function EmptyState() {
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-card-raised">
         <ChartLine size={26} className="text-accent-text" aria-hidden />
       </span>
-      <div>
-        <p className="text-base font-semibold text-ink">
-          Log a few meals to see insights
-        </p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-dim">
-          Your calorie trends, macro balance and eating patterns will build
-          themselves from your photo log.
-        </p>
-      </div>
+      <p className="text-sm leading-relaxed text-ink-dim">
+        Log a few meals and your calorie trends and eating patterns will build
+        themselves here.
+      </p>
       <Link
         to="/"
-        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[0.9375rem] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
+        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-3 text-[0.9375rem] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
       >
         Log a meal
       </Link>

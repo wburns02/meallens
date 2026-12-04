@@ -10,7 +10,29 @@ test.describe('insights', () => {
 
     // Locked premium sections with the hero pitch.
     await expect(page.getByText('See your month, not your week')).toBeVisible()
-    await page.getByRole('button', { name: 'Unlock Premium' }).click()
+    await page.getByRole('button', { name: 'See what Premium adds' }).click()
+    await expect(page).toHaveURL(/\/paywall$/)
+  })
+
+  test('label: week chart has a role img label that summarizes calories', async ({ page }) => {
+    await seed(page, '/insights')
+
+    const chart = page.getByRole('img', { name: /Calories/ })
+    await expect(chart).toHaveCount(1)
+    // Starts with the day list ("Mon 1850, ...") and ends with the goal.
+    await expect(chart).toHaveAccessibleName(/^Calories per day for the last 7 days: [A-Z][a-z]{2} /)
+    await expect(chart).toHaveAccessibleName(/Goal \d[\d,]* kcal\.$/)
+  })
+
+  test('Premium: locked card button reads See what Premium adds at 44 px when free', async ({ page }) => {
+    await seed(page, '/insights')
+
+    const cta = page.getByRole('button', { name: 'See what Premium adds', exact: true })
+    await expect(cta).toBeVisible()
+    const box = await cta.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+
+    await cta.click()
     await expect(page).toHaveURL(/\/paywall$/)
   })
 
@@ -24,7 +46,7 @@ test.describe('insights', () => {
   test('Start Premium unlocks insights and flips the paywall state', async ({ page }) => {
     await seed(page, '/insights')
 
-    await page.getByRole('button', { name: 'Unlock Premium' }).click()
+    await page.getByRole('button', { name: 'See what Premium adds' }).click()
     await expect(page).toHaveURL(/\/paywall$/)
 
     await page.getByRole('button', { name: 'Start Premium' }).click()
