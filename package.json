@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@capacitor/core": "^7.6.8",
+    "@capacitor/haptics": "^7.0.5",
     "@capacitor/ios": "^7.6.8",
     "lucide-react": "^1.25.0",
     "react": "^19.2.7",
