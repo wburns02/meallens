@@ -16,6 +16,9 @@ test.describe('paywall', () => {
     }))
     const hits = [text, ...names].join('\n').match(JARGON) ?? []
     expect(hits, 'analyzer jargon found on paywall').toEqual([])
+    await expect(
+      page.getByText('Logging is unlimited and free. You review every item before it saves. Premium adds the deeper views.', { exact: true }),
+    ).toBeVisible()
   })
 
   test('behavior: Start Premium stores the entitlement and returns to /insights', async ({ page }) => {
@@ -56,6 +59,7 @@ test.describe('paywall', () => {
 
     const note = page.getByText('Demo build. Purchase is simulated.', { exact: true })
     await expect(note).toBeVisible()
+    await expect(note).toHaveClass(/(^|\s)text-ink-dim(\s|$)/)
     const fontSize = await note.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
     expect(fontSize, 'footnote font size in px').toBeGreaterThanOrEqual(12)
   })
