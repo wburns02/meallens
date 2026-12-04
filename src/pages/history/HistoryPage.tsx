@@ -20,16 +20,13 @@ function EmptyState() {
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-card-raised">
         <CalendarDays size={26} className="text-accent-text" aria-hidden />
       </span>
-      <div>
-        <p className="text-base font-semibold text-ink">No meals logged yet</p>
-        <p className="mt-1 text-sm leading-relaxed text-ink-dim">
-          Snap your first meal on the Today tab and your day-by-day history
-          will build itself here.
-        </p>
-      </div>
+      <p className="text-sm leading-relaxed text-ink-dim">
+        Snap your first meal on the Today tab and your day-by-day history will
+        build itself here.
+      </p>
       <Link
         to="/"
-        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[0.9375rem] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
+        className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-5 py-3 text-[0.9375rem] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
       >
         Log a meal
       </Link>
@@ -38,7 +35,7 @@ function EmptyState() {
 }
 
 export function HistoryPage() {
-  const { logs } = useStore()
+  const { logs, goals } = useStore()
   const [openDate, setOpenDate] = useState<string | null>(null)
   const premium = isPremium()
 
@@ -72,6 +69,7 @@ export function HistoryPage() {
               <DayCard
                 key={day.date}
                 day={day}
+                goalKcal={goals.calories}
                 locked={!premium && day.date < floor}
                 open={openDate === day.date}
                 onToggle={() =>

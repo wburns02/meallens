@@ -11,6 +11,22 @@ const TOP = 18
 const BASELINE = 132
 const LABEL_Y = 152
 
+/** "2026-12-04" -> "Fri". Local-date parse so the weekday never shifts. */
+function shortWeekday(dateKey: string): string {
+  const [y, m, d] = dateKey.split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short' })
+}
+
+/** Text alternative for the chart, built from the same days the bars draw. */
+function weekSummary(days: DayPoint[], goalKcal: number): string {
+  const parts = days.map((d) =>
+    d.logged
+      ? `${shortWeekday(d.key)} ${d.kcal.toLocaleString('en-US')}`
+      : `${shortWeekday(d.key)} not logged`,
+  )
+  return `Calories per day for the last ${days.length} days: ${parts.join(', ')}. Goal ${goalKcal.toLocaleString('en-US')} kcal.`
+}
+
 /** Bar with rounded top corners only, anchored flat to the baseline. */
 function barPath(x: number, y: number, w: number, h: number, r: number): string {
   const rr = Math.min(r, h, w / 2)
@@ -40,7 +56,7 @@ export function WeekBars({ days, goalKcal }: WeekBarsProps) {
       viewBox={`0 0 ${W} ${H}`}
       className="w-full"
       role="img"
-      aria-label={`Calories per day for the last ${days.length} days, goal ${goalKcal} kcal`}
+      aria-label={weekSummary(days, goalKcal)}
     >
       {/* baseline */}
       <line
