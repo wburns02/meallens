@@ -57,6 +57,47 @@ async function forceAnalyzerFailure(page: Page) {
   })
 }
 
+/**
+ * Write one provisional meal for today into localStorage before the app boots.
+ * The date key and timestamp are built in the page so they match the browser's
+ * local day, which is what the store's todayLog reads.
+ */
+async function seedProvisionalMeal(page: Page) {
+  await page.addInitScript(() => {
+    const now = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    const state = {
+      logs: [
+        {
+          date,
+          meals: [
+            {
+              id: 'seed-provisional',
+              timestamp: now.getTime(),
+              items: [
+                {
+                  id: 'seed-fi-1',
+                  name: 'Lentil soup',
+                  emoji: '🥣',
+                  calories: 240,
+                  protein: 14,
+                  carbs: 32,
+                  fat: 6,
+                  confidence: 0.6,
+                },
+              ],
+              provisional: true,
+            },
+          ],
+        },
+      ],
+      goals: { calories: 2200, protein: 140, carbs: 220, fat: 75 },
+    }
+    localStorage.setItem('meallens.v1', JSON.stringify(state))
+  })
+}
+
 test.describe('today', () => {
   test('shows the empty state when unseeded', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
@@ -329,5 +370,52 @@ test.describe('today', () => {
 
     await expect(page.getByText('Nothing logged yet today')).toBeVisible()
     await expect(hero(page)).toHaveText('0')
+  })
+
+  test('empty state shows the plate illustration and no bounce animation', async ({
+    page,
+  }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const plate = page.locator('img[src="/brand/empty-plate.webp"]')
+    await expect(plate).toBeVisible()
+    // Not just present: the asset must decode, or the empty state shows a broken image.
+    await expect
+      .poll(() => plate.evaluate((el) => (el as HTMLImageElement).naturalWidth))
+      .toBeGreaterThan(0)
+    await expect(page.locator('.animate-bounce')).toHaveCount(0)
+  })
+
+  test('a provisional meal shows the Check me chip', async ({ page }) => {
+    await seedProvisionalMeal(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByText('Lentil soup')).toBeVisible()
+    await expect(page.getByText('Check me', { exact: true })).toBeVisible()
+    // The card keeps counting provisional meals in the hero total.
+    await expect(hero(page)).toHaveText('240')
+    await expect(
+      page.getByRole('group', { name: 'Protein 14 grams, carbs 32 grams, fat 6 grams' }),
+    ).toBeVisible()
+  })
+
+  test('delete button is at least 44 by 44 px and the streak pill at least 44 px tall', async ({
+    page,
+  }) => {
+    await seedProvisionalMeal(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+
+    const del = await page.getByRole('button', { name: 'Delete meal' }).boundingBox()
+    expect(del, 'delete button is laid out').not.toBeNull()
+    expect(del!.width).toBeGreaterThanOrEqual(44)
+    expect(del!.height).toBeGreaterThanOrEqual(44)
+
+    const pill = await page.getByText(/day streak|Start a streak/).boundingBox()
+    expect(pill, 'streak pill is laid out').not.toBeNull()
+    expect(pill!.height).toBeGreaterThanOrEqual(44)
+  })
+
+  test('a streak of 0 reads Start a streak', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByText('Start a streak', { exact: true })).toBeVisible()
+    await expect(page.getByText(/day streak/)).toHaveCount(0)
   })
 })

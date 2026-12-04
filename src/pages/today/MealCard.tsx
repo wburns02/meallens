@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { CircleHelp, Trash2 } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { mealTotals, type Meal } from '../../lib/types'
 
@@ -37,6 +37,9 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
   }
 
   const totals = mealTotals(meal)
+  const protein = Math.round(totals.protein)
+  const carbs = Math.round(totals.carbs)
+  const fat = Math.round(totals.fat)
   const fallbackEmoji = meal.items.find((i) => i.emoji)?.emoji ?? '🍽️'
   const names = meal.items.map((i) => i.name).join(', ')
 
@@ -56,21 +59,33 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <p className="tabular-nums text-xs font-medium text-ink-dim">
-              {formatTime(meal.timestamp)}
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <p className="tabular-nums text-xs font-medium text-ink-dim">
+                {formatTime(meal.timestamp)}
+              </p>
+              {meal.provisional ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-accent-text px-2 py-0.5 text-xs font-medium text-accent-text">
+                  <CircleHelp size={12} aria-hidden />
+                  Check me
+                </span>
+              ) : null}
+            </div>
             <p className="tabular-nums shrink-0 text-[0.9375rem] font-bold text-accent-text">
               {Math.round(totals.calories).toLocaleString()} kcal
             </p>
           </div>
-          <p className="mt-0.5 break-words text-sm font-medium text-ink">
+          <p className="mt-0.5 line-clamp-2 break-words text-sm font-medium text-ink">
             {names || 'Meal'}
           </p>
-          <div className="tabular-nums mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-dim">
-            <span>P {Math.round(totals.protein)}g</span>
-            <span>C {Math.round(totals.carbs)}g</span>
-            <span>F {Math.round(totals.fat)}g</span>
+          <div
+            role="group"
+            aria-label={`Protein ${protein} grams, carbs ${carbs} grams, fat ${fat} grams`}
+            className="tabular-nums mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-dim"
+          >
+            <span>P {protein}g</span>
+            <span>C {carbs}g</span>
+            <span>F {fat}g</span>
           </div>
         </div>
 
@@ -78,13 +93,13 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
           type="button"
           onClick={handleDelete}
           aria-label={armed ? 'Confirm delete meal' : 'Delete meal'}
-          className={`-my-1 flex shrink-0 items-center gap-1 self-center rounded-lg p-2 transition-colors ${
+          className={`flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1 self-center rounded-lg p-2 transition-colors ${
             armed
               ? 'bg-protein/15 text-protein'
               : 'text-ink-dim/60 hover:bg-card-raised hover:text-ink-dim active:bg-card-raised'
           }`}
         >
-          <Trash2 size={16} />
+          <Trash2 size={20} aria-hidden />
           {armed ? <span className="text-xs font-semibold">Confirm?</span> : null}
         </button>
       </div>
