@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Aperture, BadgeCheck, Check, ChevronLeft, Minus } from 'lucide-react'
+import { BadgeCheck, Check, ChevronLeft, Minus } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { PREMIUM_PRICE, usePremium } from '../../lib/premium'
@@ -25,11 +25,17 @@ const FEATURES: FeatureRow[] = [
 
 function FeatureMark({ included }: { included: boolean }) {
   return included ? (
-    <Check size={16} className="mx-auto text-accent-text" aria-label="Included" />
+    <Check
+      size={16}
+      role="img"
+      className="mx-auto block text-accent-text"
+      aria-label="Included"
+    />
   ) : (
     <Minus
       size={16}
-      className="mx-auto text-ink-dim/40"
+      role="img"
+      className="mx-auto block text-ink-dim/40"
       aria-label="Not included"
     />
   )
@@ -62,18 +68,22 @@ export function PaywallPage() {
           type="button"
           onClick={() => navigate(-1)}
           aria-label="Go back"
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-card text-ink transition-colors hover:border-ink-dim/40"
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card text-ink transition-colors hover:border-ink-dim/40"
         >
-          <ChevronLeft size={20} />
+          <ChevronLeft size={20} aria-hidden />
         </button>
       </div>
 
       {/* hero */}
       <header className="flex flex-col items-center gap-4 px-2 text-center">
         <div className="flex items-center gap-2">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15">
-            <Aperture size={20} className="text-accent-text" aria-hidden />
-          </span>
+          <img
+            src="/brand/emblem-192.png"
+            alt=""
+            width={36}
+            height={36}
+            className="h-9 w-9 rounded-xl"
+          />
           <span className="text-lg font-bold tracking-tight text-ink">
             MealLens
           </span>
@@ -84,38 +94,55 @@ export function PaywallPage() {
           Premium goes deeper.
         </h1>
         <p className="max-w-[34ch] text-[0.9375rem] leading-relaxed text-ink-dim">
-          Logging is unlimited and free. Analysis tries on-device Apple
-          Intelligence first, then a local 3090 vision model on your
-          Tailscale network. You confirm every item. Premium funds
-          development and unlocks depth.
+          Logging is unlimited and free. You review every item before it saves. Premium adds the deeper views.
         </p>
       </header>
 
       {/* comparison */}
       <Card className="p-0">
-        <div className="grid grid-cols-[1fr_3.25rem_4.5rem] items-center border-b border-line px-5 py-3">
-          <span className="text-xs font-medium uppercase tracking-wide text-ink-dim">
-            What you get
-          </span>
-          <span className="text-center text-xs font-medium text-ink-dim">
-            Free
-          </span>
-          <span className="text-center text-xs font-semibold text-accent-text">
-            Premium
-          </span>
-        </div>
-        <ul className="divide-y divide-line/60">
-          {FEATURES.map((f) => (
-            <li
-              key={f.label}
-              className="grid grid-cols-[1fr_3.25rem_4.5rem] items-center px-5 py-3"
-            >
-              <span className="pr-2 text-sm text-ink">{f.label}</span>
-              <FeatureMark included={f.free} />
-              <FeatureMark included={f.premium} />
-            </li>
-          ))}
-        </ul>
+        <table className="w-full border-collapse">
+          <caption className="sr-only">Free and Premium, feature by feature</caption>
+          <thead>
+            <tr className="border-b border-line">
+              <th
+                scope="col"
+                className="py-3 pl-5 pr-2 text-left text-xs font-medium uppercase tracking-wide text-ink-dim"
+              >
+                What you get
+              </th>
+              <th
+                scope="col"
+                className="w-[3.25rem] px-1 py-3 text-center text-xs font-medium text-ink-dim"
+              >
+                Free
+              </th>
+              <th
+                scope="col"
+                className="w-[4.5rem] px-1 py-3 text-center text-xs font-semibold text-accent-text"
+              >
+                Premium
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line/60">
+            {FEATURES.map((f) => (
+              <tr key={f.label}>
+                <th
+                  scope="row"
+                  className="py-3 pl-5 pr-2 text-left text-sm font-normal text-ink"
+                >
+                  {f.label}
+                </th>
+                <td className="px-1 py-3 text-center">
+                  <FeatureMark included={f.free} />
+                </td>
+                <td className="px-1 py-3 text-center">
+                  <FeatureMark included={f.premium} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Card>
 
       {/* price / CTA */}
@@ -132,7 +159,7 @@ export function PaywallPage() {
             <button
               type="button"
               onClick={deactivate}
-              className="text-xs text-ink-dim underline-offset-2 hover:underline"
+              className="inline-flex min-h-11 items-center justify-center px-4 text-xs text-ink-dim underline-offset-2 hover:underline"
             >
               Deactivate (for testing)
             </button>
@@ -150,7 +177,7 @@ export function PaywallPage() {
               full
               onClick={handleStart}
               disabled={justActivated}
-              className={justActivated ? 'disabled:opacity-100' : ''}
+              className={`min-h-11 ${justActivated ? 'disabled:opacity-100' : ''}`}
             >
               {justActivated ? (
                 <>
@@ -164,7 +191,7 @@ export function PaywallPage() {
               <button
                 type="button"
                 onClick={handleRestore}
-                className="text-sm text-ink-dim underline-offset-2 hover:underline"
+                className="inline-flex min-h-11 items-center justify-center px-4 text-sm text-ink-dim underline-offset-2 hover:underline"
               >
                 Restore purchase
               </button>
@@ -178,8 +205,8 @@ export function PaywallPage() {
         )}
       </Card>
 
-      <p className="text-center text-xs text-ink-dim/60">
-        Demo build — purchase is simulated.
+      <p className="text-center text-xs text-ink-dim">
+        Demo build. Purchase is simulated.
       </p>
     </div>
   )
