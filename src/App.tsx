@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   BrowserRouter,
   NavLink,
@@ -8,6 +9,8 @@ import {
 import { CalendarDays, ChartLine, Settings2, Utensils } from 'lucide-react'
 import { StoreProvider } from './lib/store'
 import { hapticTap } from './lib/haptics'
+import { hasOnboarded } from './lib/onboarding'
+import { Onboarding } from './pages/onboarding/Onboarding'
 import { TodayPage } from './pages/today/TodayPage'
 import { HistoryPage } from './pages/history/HistoryPage'
 import { InsightsPage } from './pages/insights/InsightsPage'
@@ -90,10 +93,17 @@ function AppShell() {
 }
 
 function App() {
+  // Dismissal lives in App state, so it re-renders into the app without a
+  // reload, even when storage is blocked and the flag cannot be persisted.
+  const [onboarded, setOnboarded] = useState(hasOnboarded)
   return (
     <BrowserRouter>
       <StoreProvider>
-        <AppShell />
+        {onboarded ? (
+          <AppShell />
+        ) : (
+          <Onboarding onDone={() => setOnboarded(true)} />
+        )}
       </StoreProvider>
     </BrowserRouter>
   )
