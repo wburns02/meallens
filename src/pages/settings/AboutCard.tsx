@@ -21,8 +21,8 @@ export function AboutCard() {
         type="button"
         className="flex min-h-[52px] w-full cursor-default items-center gap-3 px-5 text-left"
       >
-        <Star size={18} className="shrink-0 text-accent/50" />
-        <span className="flex-1 text-[15px] font-medium text-accent/50">
+        <Star size={18} className="shrink-0 text-accent-text/50" />
+        <span className="flex-1 text-[15px] font-medium text-accent-text/50">
           Rate MealLens
         </span>
       </button>

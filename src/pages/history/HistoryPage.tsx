@@ -18,7 +18,7 @@ function EmptyState() {
   return (
     <Card className="flex flex-col items-center gap-4 px-6 py-12 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-card-raised">
-        <CalendarDays size={26} className="text-accent" aria-hidden />
+        <CalendarDays size={26} className="text-accent-text" aria-hidden />
       </span>
       <div>
         <p className="text-base font-semibold text-ink">No meals logged yet</p>
@@ -29,7 +29,7 @@ function EmptyState() {
       </div>
       <Link
         to="/"
-        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-bg transition-colors hover:bg-accent-deep active:bg-accent-deep"
+        className="inline-flex items-center justify-center rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
       >
         Log a meal
       </Link>

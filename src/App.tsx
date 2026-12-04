@@ -32,7 +32,7 @@ function TabBar() {
               end={to === '/'}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium transition-colors ${
-                  isActive ? 'text-accent' : 'text-ink-dim hover:text-ink'
+                  isActive ? 'text-accent-text' : 'text-ink-dim hover:text-ink'
                 }`
               }
             >

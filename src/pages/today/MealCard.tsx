@@ -60,7 +60,7 @@ export function MealCard({ meal, onDelete }: MealCardProps) {
             <p className="tabular-nums text-xs font-medium text-ink-dim">
               {formatTime(meal.timestamp)}
             </p>
-            <p className="tabular-nums shrink-0 text-[15px] font-bold text-accent">
+            <p className="tabular-nums shrink-0 text-[15px] font-bold text-accent-text">
               {Math.round(totals.calories).toLocaleString()} kcal
             </p>
           </div>

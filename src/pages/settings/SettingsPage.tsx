@@ -1,5 +1,6 @@
 import { AboutCard } from './AboutCard'
 import { AnalysisCard } from './AnalysisCard'
+import { AppearanceCard } from './AppearanceCard'
 import { DataCard } from './DataCard'
 import { GoalsCard } from './GoalsCard'
 
@@ -11,6 +12,7 @@ export function SettingsPage() {
       </header>
 
       <GoalsCard />
+      <AppearanceCard />
       <AnalysisCard />
       <DataCard />
       <AboutCard />

@@ -25,7 +25,7 @@ const FEATURES: FeatureRow[] = [
 
 function FeatureMark({ included }: { included: boolean }) {
   return included ? (
-    <Check size={16} className="mx-auto text-accent" aria-label="Included" />
+    <Check size={16} className="mx-auto text-accent-text" aria-label="Included" />
   ) : (
     <Minus
       size={16}
@@ -72,7 +72,7 @@ export function PaywallPage() {
       <header className="flex flex-col items-center gap-4 px-2 text-center">
         <div className="flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent/15">
-            <Aperture size={20} className="text-accent" aria-hidden />
+            <Aperture size={20} className="text-accent-text" aria-hidden />
           </span>
           <span className="text-lg font-bold tracking-tight text-ink">
             MealLens
@@ -100,7 +100,7 @@ export function PaywallPage() {
           <span className="text-center text-xs font-medium text-ink-dim">
             Free
           </span>
-          <span className="text-center text-xs font-semibold text-accent">
+          <span className="text-center text-xs font-semibold text-accent-text">
             Premium
           </span>
         </div>
@@ -122,7 +122,7 @@ export function PaywallPage() {
       <Card className="flex flex-col items-center gap-4 bg-card-raised px-5 py-7 text-center">
         {premium && !justActivated ? (
           <>
-            <BadgeCheck size={34} className="text-accent" aria-hidden />
+            <BadgeCheck size={34} className="text-accent-text" aria-hidden />
             <div>
               <p className="text-lg font-semibold text-ink">You're Premium</p>
               <p className="mt-1 text-sm text-ink-dim">

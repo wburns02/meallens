@@ -22,7 +22,7 @@ const FIELDS: readonly GoalField[] = [
     step: 50,
     min: 1000,
     max: 6000,
-    valueClass: 'text-accent',
+    valueClass: 'text-accent-text',
   },
   {
     key: 'protein',
@@ -152,7 +152,7 @@ export function GoalsCard() {
       ))}
       <p
         className={`px-5 py-3 text-xs leading-relaxed transition-colors ${
-          deviates ? 'text-accent' : 'text-ink-dim'
+          deviates ? 'text-accent-text' : 'text-ink-dim'
         }`}
       >
         P/C/F adds up to ~<span className="tabular-nums">{macroKcal}</span>{' '}

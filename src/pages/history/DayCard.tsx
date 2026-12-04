@@ -33,7 +33,7 @@ function DaySummary({ day, open, locked }: { day: DayLog; open?: boolean; locked
     <>
       <div className="flex items-baseline justify-between gap-3">
         <p className="min-w-0">
-          <span className="tabular-nums text-lg font-bold text-accent">
+          <span className="tabular-nums text-lg font-bold text-accent-text">
             {Math.round(totals.calories)}
           </span>{' '}
           <span className="text-xs text-ink-dim">kcal</span>
@@ -83,16 +83,16 @@ export function DayCard({ day, locked, open, onToggle }: DayCardProps) {
           </div>
 
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-5 text-center">
-            <Lock size={18} className="text-accent" aria-hidden />
+            <Lock size={18} className="text-accent-text" aria-hidden />
             <p className="text-sm font-semibold text-ink">
               Unlock your full history
             </p>
-            <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+            <span className="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-text">
               MealLens Premium
             </span>
             <Link
               to="/paywall"
-              className="mt-1 inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-bg transition-colors hover:bg-accent-deep active:bg-accent-deep"
+              className="mt-1 inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
             >
               Upgrade
             </Link>

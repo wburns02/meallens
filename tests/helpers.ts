@@ -20,6 +20,8 @@ export const test = base.extend({
         errors.push(`[pageerror] ${err.message}`)
       }
     })
+    // Playwright's fixture `use`, not a React hook.
+    // oxlint-disable-next-line react/rules-of-hooks
     await use(page)
     expect(errors, `Unexpected console errors:\n${errors.join('\n')}`).toEqual([])
   },

@@ -46,13 +46,13 @@ export function TodayPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center justify-between">
-        <h1 className="text-sm font-semibold uppercase tracking-[0.2em] text-accent [font-variant-caps:small-caps]">
+        <h1 className="text-sm font-semibold uppercase tracking-[0.2em] text-accent-text [font-variant-caps:small-caps]">
           MealLens
         </h1>
         <span
           className={`tabular-nums inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
             streakHot
-              ? 'border-accent/30 bg-accent/10 text-accent'
+              ? 'border-accent/30 bg-accent/10 text-accent-text'
               : 'border-line bg-card text-ink-dim'
           }`}
         >
@@ -125,11 +125,11 @@ export function TodayPage() {
       {toastVisible ? (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-card-raised px-4 py-2.5 text-sm font-medium text-ink shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
+          className="fixed bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-card-raised px-4 py-2.5 text-sm font-medium text-ink shadow-[var(--shadow-raised)]"
           style={{ animation: 'ml-toast-in 240ms cubic-bezier(0.32, 0.72, 0.36, 1) both' }}
         >
           <style>{`@keyframes ml-toast-in { from { opacity: 0; transform: translate(-50%, 10px) } to { opacity: 1; transform: translate(-50%, 0) } }`}</style>
-          <Check size={15} className="text-accent" aria-hidden />
+          <Check size={15} className="text-accent-text" aria-hidden />
           Meal logged
         </div>
       ) : null}

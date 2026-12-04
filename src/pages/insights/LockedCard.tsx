@@ -36,7 +36,7 @@ export function LockedCard({ title, hero = false, children }: LockedCardProps) {
 
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-bg/40 px-6 text-center">
         <span className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-card-raised">
-          <Lock size={18} className="text-accent" aria-hidden />
+          <Lock size={18} className="text-accent-text" aria-hidden />
         </span>
         {hero ? (
           <>

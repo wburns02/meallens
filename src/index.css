@@ -1,35 +1,129 @@
 @import "tailwindcss";
 
+/*
+ * Theme. Light is the default. Dark applies when the system asks for it,
+ * unless <html data-theme> forces a choice (written by src/lib/theme.ts).
+ *
+ * The Tailwind token names below resolve to runtime variables on :root, and
+ * those variables are what change between themes. Keep the two dark blocks
+ * in sync: one follows the system, one follows the in-app override.
+ */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card-raised: var(--card-raised);
+  --color-line: var(--line);
+
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+
+  --color-ink: var(--ink);
+  --color-ink-dim: var(--ink-dim);
+}
+
 @theme {
-  /* MealLens — dark, food-warm palette */
-  --color-bg: #131110;
-  --color-card: #1c1917;
-  --color-card-raised: #242019;
-  --color-line: #2b2521;
-
-  --color-accent: #f59e0b; /* hot amber/apricot — calories & CTAs */
-  --color-accent-deep: #c67c06;
-
-  --color-protein: #d96a52; /* terracotta */
-  --color-carbs: #d9b35c; /* muted golden */
-  --color-fat: #7ba88f; /* sage/teal */
-
-  --color-ink: #f3ede4; /* soft cream */
-  --color-ink-dim: #a69c8f; /* warm muted */
-
   --font-sans:
     system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
 }
 
+:root {
+  color-scheme: light dark;
+
+  /* Light (default). */
+  --bg: #faf6f0;
+  --card: #ffffff;
+  --card-raised: #f3ece2;
+  --line: #c9bba8;
+
+  --accent: #f59e0b; /* amber fill: CTAs, bars, active states */
+  --accent-deep: #d98a00;
+  --accent-ink: #1f1a16; /* text placed on an amber fill */
+  --accent-text: #9a5b00; /* amber used as text or icon on light surfaces */
+
+  --protein: #b4472f; /* terracotta */
+  --carbs: #85650f; /* muted golden */
+  --fat: #3e7358; /* sage/teal */
+
+  --ink: #1f1a16;
+  --ink-dim: #6b5f52;
+
+  --shadow-raised: 0 8px 24px rgba(31, 26, 22, 0.14);
+  --shadow-sheet: 0 -16px 48px rgba(31, 26, 22, 0.14);
+}
+
+/* Dark, following the system unless the user forced light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #131110;
+    --card: #1c1917;
+    --card-raised: #242019;
+    --line: #4a413a;
+
+    --accent: #f59e0b;
+    --accent-deep: #c67c06;
+    --accent-ink: #131110;
+    --accent-text: #f59e0b;
+
+    --protein: #d96a52;
+    --carbs: #d9b35c;
+    --fat: #7ba88f;
+
+    --ink: #f3ede4;
+    --ink-dim: #a69c8f;
+
+    --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.45);
+    --shadow-sheet: 0 -16px 48px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* Dark, forced by the user in Settings. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #131110;
+  --card: #1c1917;
+  --card-raised: #242019;
+  --line: #4a413a;
+
+  --accent: #f59e0b;
+  --accent-deep: #c67c06;
+  --accent-ink: #131110;
+  --accent-text: #f59e0b;
+
+  --protein: #d96a52;
+  --carbs: #d9b35c;
+  --fat: #7ba88f;
+
+  --ink: #f3ede4;
+  --ink-dim: #a69c8f;
+
+  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-sheet: 0 -16px 48px rgba(0, 0, 0, 0.5);
+}
+
+/* Light, forced by the user in Settings (the :root defaults apply). */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 html {
-  background-color: var(--color-bg);
+  background-color: var(--bg);
 }
 
 body {
   margin: 0;
-  background-color: var(--color-bg);
-  color: var(--color-ink);
+  background-color: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;

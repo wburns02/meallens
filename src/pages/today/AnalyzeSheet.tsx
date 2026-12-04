@@ -241,7 +241,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Analyze meal photo"
-        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full max-w-[480px] flex-col rounded-t-3xl border-t border-line bg-card shadow-[0_-16px_48px_rgba(0,0,0,0.5)]"
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[88dvh] w-full max-w-[480px] flex-col rounded-t-3xl border-t border-line bg-card shadow-[var(--shadow-sheet)]"
         style={{ animation: 'ml-slide-up 280ms cubic-bezier(0.32, 0.72, 0.36, 1) both' }}
       >
         <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-line" aria-hidden />
@@ -270,7 +270,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
 
           {phase === 'analyzing' ? (
             <div className="flex items-center justify-center gap-2 py-4 text-sm text-ink-dim">
-              <Loader2 size={16} className="animate-spin text-accent" />
+              <Loader2 size={16} className="animate-spin text-accent-text" />
               <span>Analyzing…</span>
             </div>
           ) : null}
@@ -383,7 +383,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
                   P {Math.round(totals.protein)} · C {Math.round(totals.carbs)} · F{' '}
                   {Math.round(totals.fat)}
                 </span>
-                <span className="tabular-nums text-lg font-bold text-accent">
+                <span className="tabular-nums text-lg font-bold text-accent-text">
                   {totals.calories.toLocaleString()} kcal
                 </span>
               </div>
