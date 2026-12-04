@@ -164,6 +164,12 @@ summary:focus-visible,
   outline-offset: 2px;
 }
 
+/* Programmatic focus targets (tabindex=-1, e.g. dialog headings) are not
+ * keyboard stops: no ring. */
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* Reduce Motion: shorten every animation and transition to (almost) nothing,
  * so animated state still lands on its final frame. */
 @media (prefers-reduced-motion: reduce) {

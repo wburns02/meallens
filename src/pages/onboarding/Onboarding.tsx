@@ -67,7 +67,7 @@ export function Onboarding({ onDone }: OnboardingProps) {
         </div>
 
         <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-          <img src={page.image} alt="" className="h-56 w-full object-contain" />
+          <img src={page.image} alt="" className="mx-auto h-56 w-auto max-w-full rounded-3xl object-contain" />
           <h1
             ref={headingRef}
             tabIndex={-1}
