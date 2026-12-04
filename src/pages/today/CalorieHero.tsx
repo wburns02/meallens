@@ -26,7 +26,7 @@ export function CalorieHero({ totals, goals }: CalorieHeroProps) {
           Consumed
         </p>
         <p
-          role="status"
+          aria-live="polite"
           className={`tabular-nums text-xs font-medium ${over ? 'text-protein' : 'text-ink-dim'}`}
         >
           {over
