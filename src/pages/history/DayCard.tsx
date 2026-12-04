@@ -42,7 +42,7 @@ function DaySummary({
   locked?: boolean
 }) {
   const totals = dayTotals(day)
-  const over = goalKcal !== undefined && totals.calories > goalKcal
+  const over = goalKcal !== undefined && Math.round(totals.calories) > goalKcal
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -122,7 +122,7 @@ export function DayCard({ day, goalKcal, locked, open, onToggle }: DayCardProps)
             </span>
             <Link
               to="/paywall"
-              className="mt-1 inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
+              className="mt-1 inline-flex items-center justify-center rounded-xl bg-accent min-h-11 px-4 py-2 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-deep active:bg-accent-deep"
             >
               Upgrade
             </Link>
