@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { clearPortionMemory } from './portionMemory'
 import { toDateKey, type DayLog, type FoodItem, type Goals, type Meal } from './types'
 
 const STORAGE_KEY = 'meallens.v1'
@@ -29,6 +30,8 @@ export interface Store {
   goals: Goals
   addMeal: (meal: Meal) => void
   deleteMeal: (dateKey: string, mealId: string) => void
+  /** Clear the provisional ("check me") flag on a meal. */
+  confirmMeal: (dateKey: string, mealId: string) => void
   updateGoals: (g: Goals) => void
   clearAll: () => void
   /** Consecutive days ending today-or-yesterday with >=1 meal logged. */
@@ -233,12 +236,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const confirmMeal = useCallback((dateKey: string, mealId: string) => {
+    setState((prev) => ({
+      ...prev,
+      logs: prev.logs.map((l) =>
+        l.date === dateKey
+          ? {
+              ...l,
+              meals: l.meals.map((m) => {
+                if (m.id !== mealId || !m.provisional) return m
+                const confirmed = { ...m }
+                delete confirmed.provisional
+                return confirmed
+              }),
+            }
+          : l,
+      ),
+    }))
+  }, [])
+
   const updateGoals = useCallback((g: Goals) => {
     setState((prev) => ({ ...prev, goals: g }))
   }, [])
 
   const clearAll = useCallback(() => {
     setState({ logs: [], goals: DEFAULT_GOALS })
+    clearPortionMemory()
   }, [])
 
   const value = useMemo<Store>(() => {
@@ -250,12 +273,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       goals: state.goals,
       addMeal,
       deleteMeal,
+      confirmMeal,
       updateGoals,
       clearAll,
       streak: computeStreak(state.logs),
       todayLog,
     }
-  }, [state, addMeal, deleteMeal, updateGoals, clearAll])
+  }, [state, addMeal, deleteMeal, confirmMeal, updateGoals, clearAll])
 
   return createElement(StoreContext.Provider, { value }, children)
 }
