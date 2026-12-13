@@ -137,6 +137,8 @@ test.describe('android shell', () => {
     await expect(main.getByText('$34.99')).toHaveCount(0)
     await expect(main.getByText('Restore purchase')).toHaveCount(0)
     await expect(main.getByText('/ year')).toHaveCount(0)
+    await expect(main.getByText('Photo meal analysis')).toBeVisible()
+    await expect(main.getByText('On-device analysis')).toHaveCount(0)
     await expect(main.getByText('less than $3 a month')).toHaveCount(0)
     await expect(
       page.getByText(

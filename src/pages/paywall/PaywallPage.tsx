@@ -112,7 +112,13 @@ export function PaywallPage() {
               key={f.label}
               className="grid grid-cols-[1fr_3.25rem_4.5rem] items-center px-5 py-3"
             >
-              <span className="pr-2 text-sm text-ink">{f.label}</span>
+              <span className="pr-2 text-sm text-ink">
+                {/* Android sends the photo to the private vision server, so the
+                    iOS "On-device" wording would be untrue there. */}
+                {android && f.label === 'On-device analysis'
+                  ? 'Photo meal analysis'
+                  : f.label}
+              </span>
               <FeatureMark included={f.free} />
               <FeatureMark included={f.premium} />
             </li>
