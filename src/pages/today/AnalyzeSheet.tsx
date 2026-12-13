@@ -6,6 +6,8 @@ import {
   analyzerSourceLabel,
   getAnalyzer,
 } from '../../lib/analyzer'
+import { pushBackHandler } from '../../lib/androidBack'
+import { isAndroid } from '../../lib/platform'
 import type { FoodItem, Meal } from '../../lib/types'
 
 interface AnalyzeSheetProps {
@@ -114,6 +116,18 @@ const KEYFRAMES = `
 @keyframes ml-scan { 0% { top: -18% } 100% { top: 108% } }
 `
 
+const ANDROID_SERVER_ERROR =
+  'The analysis server did not respond. Check your connection and try again. Nothing was logged.'
+
+function analysisErrorText(err: unknown): string {
+  if (!(err instanceof AnalyzerUnavailableError)) {
+    return 'Something went wrong while analyzing the photo.'
+  }
+  return isAndroid()
+    ? ANDROID_SERVER_ERROR
+    : 'No analyzer answered. On-device Apple Intelligence is only on iOS 27+, and the Tailscale 3090 hop did not respond.'
+}
+
 export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
   const [phase, setPhase] = useState<Phase>('analyzing')
   const [errorMsg, setErrorMsg] = useState('')
@@ -140,6 +154,16 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
     }
   }, [])
 
+  // Hardware back dismisses the sheet like Discard does. Mid-log it is
+  // swallowed instead, matching the disabled Discard button.
+  useEffect(
+    () =>
+      pushBackHandler(() => {
+        if (!logging) onDiscard()
+      }),
+    [logging, onDiscard],
+  )
+
   useEffect(() => {
     let cancelled = false
     setPhase('analyzing')
@@ -153,11 +177,7 @@ export function AnalyzeSheet({ file, onLog, onDiscard }: AnalyzeSheetProps) {
       })
       .catch((err: unknown) => {
         if (cancelled) return
-        setErrorMsg(
-          err instanceof AnalyzerUnavailableError
-            ? 'No analyzer answered. On-device Apple Intelligence is only on iOS 27+, and the Tailscale 3090 hop did not respond.'
-            : 'Something went wrong while analyzing the photo.',
-        )
+        setErrorMsg(analysisErrorText(err))
         setPhase('error')
       })
     return () => {

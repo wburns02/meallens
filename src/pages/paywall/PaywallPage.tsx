@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Aperture, BadgeCheck, Check, ChevronLeft, Minus } from 'lucide-react'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
+import { isAndroid } from '../../lib/platform'
 import { PREMIUM_PRICE, usePremium } from '../../lib/premium'
 
 interface FeatureRow {
@@ -53,6 +54,8 @@ export function PaywallPage() {
   }
 
   const price = `$${PREMIUM_PRICE.yearly.toFixed(2)}`
+  // The Android build is a free demo: no store, no charge. Copy says so.
+  const android = isAndroid()
 
   return (
     <div className="flex flex-col gap-7 pb-6">
@@ -84,10 +87,9 @@ export function PaywallPage() {
           Premium goes deeper.
         </h1>
         <p className="max-w-[34ch] text-[15px] leading-relaxed text-ink-dim">
-          Logging is unlimited and free. Analysis tries on-device Apple
-          Intelligence first, then a local 3090 vision model on your
-          Tailscale network. You confirm every item. Premium funds
-          development and unlocks depth.
+          {android
+            ? 'Logging is unlimited and free. Premium unlocks deeper history and trends. This build is a free demo: nothing is charged.'
+            : 'Logging is unlimited and free. Analysis tries on-device Apple Intelligence first, then a local 3090 vision model on your Tailscale network. You confirm every item. Premium funds development and unlocks depth.'}
         </p>
       </header>
 
@@ -126,7 +128,9 @@ export function PaywallPage() {
             <div>
               <p className="text-lg font-semibold text-ink">You're Premium</p>
               <p className="mt-1 text-sm text-ink-dim">
-                Thanks for supporting MealLens.
+                {android
+                  ? 'Premium is on (free demo).'
+                  : 'Thanks for supporting MealLens.'}
               </p>
             </div>
             <button
@@ -139,13 +143,22 @@ export function PaywallPage() {
           </>
         ) : (
           <>
-            <div>
-              <p className="tabular-nums text-4xl font-bold text-ink">
-                {price}
-                <span className="text-lg font-medium text-ink-dim"> / year</span>
-              </p>
-              <p className="mt-1 text-sm text-ink-dim">less than $3 a month</p>
-            </div>
+            {android ? (
+              <div>
+                <p className="text-4xl font-bold text-ink">Free demo</p>
+                <p className="mt-1 text-sm text-ink-dim">
+                  No charge, nothing is billed
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="tabular-nums text-4xl font-bold text-ink">
+                  {price}
+                  <span className="text-lg font-medium text-ink-dim"> / year</span>
+                </p>
+                <p className="mt-1 text-sm text-ink-dim">less than $3 a month</p>
+              </div>
+            )}
             <Button
               full
               onClick={handleStart}
@@ -156,30 +169,36 @@ export function PaywallPage() {
                 <>
                   <Check size={18} aria-hidden /> Premium unlocked
                 </>
+              ) : android ? (
+                'Unlock premium (free demo)'
               ) : (
                 'Start Premium'
               )}
             </Button>
-            <div className="flex flex-col items-center gap-1">
-              <button
-                type="button"
-                onClick={handleRestore}
-                className="text-sm text-ink-dim underline-offset-2 hover:underline"
-              >
-                Restore purchase
-              </button>
-              {restoreFailed && (
-                <p className="text-xs text-ink-dim/70">
-                  No previous purchase found.
-                </p>
-              )}
-            </div>
+            {android ? null : (
+              <div className="flex flex-col items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleRestore}
+                  className="text-sm text-ink-dim underline-offset-2 hover:underline"
+                >
+                  Restore purchase
+                </button>
+                {restoreFailed && (
+                  <p className="text-xs text-ink-dim/70">
+                    No previous purchase found.
+                  </p>
+                )}
+              </div>
+            )}
           </>
         )}
       </Card>
 
       <p className="text-center text-xs text-ink-dim/60">
-        Demo build — purchase is simulated.
+        {android
+          ? 'Free demo: no purchase is made and nothing is billed.'
+          : 'Demo build — purchase is simulated.'}
       </p>
     </div>
   )

@@ -1,11 +1,14 @@
+import { useEffect } from 'react'
 import {
   BrowserRouter,
   NavLink,
   Route,
   Routes,
   useLocation,
+  useNavigate,
 } from 'react-router-dom'
 import { CalendarDays, Camera, ChartLine, Settings2 } from 'lucide-react'
+import { BACK_EVENT, peekBackHandler } from './lib/androidBack'
 import { StoreProvider } from './lib/store'
 import { TodayPage } from './pages/today/TodayPage'
 import { HistoryPage } from './pages/history/HistoryPage'
@@ -55,7 +58,46 @@ function TabBar() {
   )
 }
 
+/**
+ * Answers the native back button (see BACK_EVENT) in router terms, innermost
+ * first: close the top open surface, else walk back through in-app history,
+ * else return to Today. If none applies the event stays unhandled and the
+ * native shell exits the app.
+ */
+function useBackEvent(): void {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const onBack = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ handled: boolean } | null>).detail
+      const markHandled = () => {
+        if (detail) detail.handled = true
+      }
+
+      const top = peekBackHandler()
+      if (top) {
+        top()
+        markHandled()
+        return
+      }
+      const idx = (window.history.state as { idx?: number } | null)?.idx
+      if (typeof idx === 'number' && idx > 0) {
+        navigate(-1)
+        markHandled()
+        return
+      }
+      if (pathname !== '/') {
+        navigate('/', { replace: true })
+        markHandled()
+      }
+    }
+    window.addEventListener(BACK_EVENT, onBack)
+    return () => window.removeEventListener(BACK_EVENT, onBack)
+  }, [navigate, pathname])
+}
+
 function AppShell() {
+  useBackEvent()
   // Paywall is a focused full-screen: no tab bar, no ghost gap below.
   const isPaywall = useLocation().pathname === '/paywall'
   return (

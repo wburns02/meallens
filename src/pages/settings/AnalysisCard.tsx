@@ -3,7 +3,14 @@ import {
   analyzerSourceLabel,
   getAnalyzer,
 } from '../../lib/analyzer'
+import { isAndroid } from '../../lib/platform'
 import { SettingsRow, SettingsSection } from './SettingsSection'
+
+const ANDROID_COPY =
+  'Photos are sent over an encrypted private connection to a vision model that estimates nutrition. You confirm every item before it logs. If the server cannot be reached you see an error and nothing is logged.'
+
+const WEB_COPY =
+  'Tries on-device Apple Intelligence (iOS 27+), then a local 3090 vision model over Tailscale, then a demo model. You confirm every item before it logs. Photos leave the phone only on the Tailscale hop, and only to a machine you control.'
 
 export function AnalysisCard() {
   const analyzer = getAnalyzer()
@@ -22,10 +29,7 @@ export function AnalysisCard() {
           </span>
         </div>
         <p className="mt-1.5 pl-5 text-xs leading-relaxed text-ink-dim">
-          Tries on-device Apple Intelligence (iOS 27+), then a local 3090
-          vision model over Tailscale, then a demo model. You confirm every
-          item before it logs. Photos leave the phone only on the Tailscale
-          hop, and only to a machine you control.
+          {isAndroid() ? ANDROID_COPY : WEB_COPY}
         </p>
       </div>
       <SettingsRow>
