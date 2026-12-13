@@ -19,3 +19,10 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Capacitor: plugins are found by reflection on the @CapacitorPlugin annotation
+# and bridge methods by @PluginMethod. Keep them under R8.
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * { @com.getcapacitor.annotation.PermissionCallback <methods>; @com.getcapacitor.annotation.ActivityCallback <methods>; @com.getcapacitor.PluginMethod public <methods>; }
+-keep public class * extends com.getcapacitor.Plugin { *; }
+-keepattributes *Annotation*,SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

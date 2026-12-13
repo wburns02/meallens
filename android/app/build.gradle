@@ -1,5 +1,18 @@
 apply plugin: 'com.android.application'
 
+// Upload-key signing. The keystore and its passwords live outside the repo
+// (~/.config/meallens-android/keystore.properties, mode 0600, never committed).
+// Play App Signing holds the real app-signing key; this is only the upload key.
+// Without the file the release build is produced unsigned (CI, fresh clones).
+def keystoreProps = new Properties()
+def keystoreFile = new File(System.getProperty('user.home'), '.config/meallens-android/keystore.properties')
+if (System.getenv('MEALLENS_KEYSTORE_PROPERTIES')) {
+    keystoreFile = new File(System.getenv('MEALLENS_KEYSTORE_PROPERTIES'))
+}
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystoreProps.load(it) }
+}
+
 android {
     namespace "com.ecbtx.meallens"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +20,10 @@ android {
         applicationId "com.ecbtx.meallens"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // versionCode = major*1000000 + minor*10000 + patch*100 + build.
+        // 1.0.0 build 1 -> 1000001. Play needs a strictly higher code on every upload.
+        versionCode 1000001
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,9 +31,23 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystoreProps.containsKey('storeFile')) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            if (keystoreProps.containsKey('storeFile')) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }

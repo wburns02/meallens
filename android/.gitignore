@@ -103,3 +103,8 @@ app/src/main/res/xml/config.xml
 # build dirs are symlinks to /mnt/nvme (not directories, so the trailing-slash patterns above miss them)
 build
 .gradle
+
+# Never commit signing material (upload key lives in ~/.config/meallens-android/)
+*.jks
+*.keystore
+keystore.properties
