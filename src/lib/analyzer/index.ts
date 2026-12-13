@@ -2,6 +2,7 @@ import { CloudAnalyzer, cloudAnalyzerUrl } from './cloud'
 import { MockAnalyzer } from './mock'
 import { NativeAnalyzer, nativeAnalyzerAvailable } from './native'
 import { AnalyzerUnavailableError, type AnalysisResult, type NutritionAnalyzer } from './types'
+import { isAndroid } from '../platform'
 
 export { AnalyzerUnavailableError } from './types'
 export type { AnalysisResult, NutritionAnalyzer } from './types'
@@ -79,9 +80,9 @@ export function analyzerSourceLabel(id: string): string {
     case 'apple-mac-v1':
       return 'Apple Intelligence on your Mac'
     case 'cloud-v1':
-      return 'Local 3090 vision'
     case 'local-vl-v1':
-      return 'Local 3090 vision'
+      // Play users never see the hardware name; iOS keeps the original label.
+      return isAndroid() ? 'Private vision server' : 'Local 3090 vision'
     case 'mock-v1':
       return 'Demo model'
     default:
