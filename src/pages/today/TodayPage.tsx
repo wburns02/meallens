@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Camera, Check, Flame, ImagePlus } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
+import { isAndroid } from '../../lib/platform'
 import { useStore } from '../../lib/store'
 import { dayTotals, type Meal } from '../../lib/types'
 import { AnalyzeSheet } from './AnalyzeSheet'
@@ -95,6 +96,12 @@ export function TodayPage() {
           aria-hidden
           tabIndex={-1}
         />
+        {isAndroid() ? (
+          <p className="px-1 pt-0.5 text-xs leading-relaxed text-ink-dim">
+            Camera not opening? Allow Camera for MealLens in Android Settings,
+            or pick a photo with Add from library.
+          </p>
+        ) : null}
       </div>
 
       {meals.length === 0 ? (

@@ -3,6 +3,8 @@ import { isAndroid } from '../../lib/platform'
 import { SettingsSection } from './SettingsSection'
 
 const APP_VERSION = '0.1.0'
+// Matches versionName in android/app/build.gradle (store-facing version).
+const ANDROID_APP_VERSION = '1.0.0'
 
 export function AboutCard() {
   const android = isAndroid()
@@ -12,7 +14,7 @@ export function AboutCard() {
         <div className="flex items-baseline justify-between">
           <span className="text-[15px] font-medium text-ink">MealLens</span>
           <span className="text-[13px] text-ink-dim tabular-nums">
-            {APP_VERSION}
+            {android ? ANDROID_APP_VERSION : APP_VERSION}
           </span>
         </div>
         <p className="mt-1 text-xs leading-relaxed text-ink-dim">

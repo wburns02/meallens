@@ -69,6 +69,25 @@ test.describe('android shell', () => {
     await expect(page.getByText('Restore purchase')).toBeVisible()
   })
 
+  test('android today: camera fallback hint is shown', async ({ page }) => {
+    await asAndroid(page)
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByText('Camera not opening?')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Add from library' })).toBeVisible()
+  })
+
+  test('web control: no camera fallback hint without the Capacitor global', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('button', { name: 'Add from library' })).toBeVisible()
+    await expect(page.getByText('Camera not opening?')).toHaveCount(0)
+  })
+
+  test('android about: shows the Android release version', async ({ page }) => {
+    await asAndroid(page)
+    await page.goto('/settings', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByText('1.0.0', { exact: true })).toBeVisible()
+  })
+
   test('android settings: no iOS, Apple, Tailscale or rating copy', async ({ page }) => {
     await asAndroid(page)
     await page.goto('/settings', { waitUntil: 'domcontentloaded' })
