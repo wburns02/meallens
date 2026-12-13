@@ -25,19 +25,23 @@ export function AnalysisCard() {
             className="h-2.5 w-2.5 shrink-0 rounded-full bg-fat shadow-[0_0_8px_rgba(123,168,143,0.55)]"
           />
           <span className="text-[15px] font-medium text-ink">
-            {analyzerSourceLabel(analyzer.id)} first
+            {isAndroid()
+              ? 'Private vision server'
+              : `${analyzerSourceLabel(analyzer.id)} first`}
           </span>
         </div>
         <p className="mt-1.5 pl-5 text-xs leading-relaxed text-ink-dim">
           {isAndroid() ? ANDROID_COPY : WEB_COPY}
         </p>
       </div>
-      <SettingsRow>
-        <span className="flex-1 text-[15px] text-ink">Tries</span>
-        <span className="font-mono text-[13px] text-ink-dim">
-          {chain.join(' → ')}
-        </span>
-      </SettingsRow>
+      {!isAndroid() && (
+        <SettingsRow>
+          <span className="flex-1 text-[15px] text-ink">Tries</span>
+          <span className="font-mono text-[13px] text-ink-dim">
+            {chain.join(' → ')}
+          </span>
+        </SettingsRow>
+      )}
     </SettingsSection>
   )
 }

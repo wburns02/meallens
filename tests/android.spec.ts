@@ -86,6 +86,9 @@ test.describe('android shell', () => {
     await expect(main.getByText('Rate MealLens')).toHaveCount(0)
     await expect(main.getByText('Apple')).toHaveCount(0)
     await expect(main.getByText('Tailscale')).toHaveCount(0)
+    await expect(main.getByText('3090')).toHaveCount(0)
+    await expect(main.getByText('cloud-v1')).toHaveCount(0)
+    await expect(main.getByText('Private vision server', { exact: true })).toBeVisible()
 
     // Let the lazy @capacitor/app import settle, force a re-render, and check
     // the platform did not flip back to web.
