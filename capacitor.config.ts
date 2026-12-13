@@ -11,6 +11,11 @@ const config: CapacitorConfig = {
   ios: {
     contentInset: 'automatic',
   },
+  android: {
+    // targetSdk 36 draws edge-to-edge on Android 15+; keep the web view inside
+    // the system bars so the tab bar and header are never under them.
+    adjustMarginsForEdgeToEdge: 'auto',
+  },
   // NOTE: the local FoundationModelsAnalyzer plugin is NOT registered via
   // packageClassList — `cap sync` regenerates that list from node_modules and
   // wipes manual entries. It is registered in ios/App/App/MainViewController.swift
