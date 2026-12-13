@@ -48,11 +48,16 @@ let installed = false
 export function installAndroidBack(): void {
   if (installed || !isAndroid()) return
   installed = true
-  void import('@capacitor/app').then(({ App }) => {
-    void App.addListener('backButton', () => {
-      const ev = new CustomEvent(BACK_EVENT, { detail: { handled: false } })
-      window.dispatchEvent(ev)
-      if (!ev.detail.handled) void App.exitApp()
+  import('@capacitor/app')
+    .then(({ App }) =>
+      App.addListener('backButton', () => {
+        const ev = new CustomEvent(BACK_EVENT, { detail: { handled: false } })
+        window.dispatchEvent(ev)
+        if (!ev.detail.handled) void App.exitApp()
+      }),
+    )
+    .catch((err: unknown) => {
+      installed = false
+      console.error('android back wiring failed', err)
     })
-  })
 }
